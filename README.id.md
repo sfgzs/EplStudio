@@ -2,10 +2,12 @@
 
 **Alat pengembangan desktop visual dengan skrip berbahasa Mandarin** — tulis skrip dalam bahasa Mandarin, seret kontrol untuk membangun antarmuka, dan kompilasi menjadi aplikasi Windows sekali klik.
 
-[![Rilis terbaru](https://img.shields.io/github/v/release/sfgzs/ElpStudio?label=terbaru&color=%232563eb)](https://github.com/sfgzs/ElpStudio/releases/latest)
-[![Platform](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078d4)](https://github.com/sfgzs/ElpStudio/releases/latest)
+[![Rilis terbaru](https://img.shields.io/github/v/release/sfgzs/EplStudio?label=terbaru&color=%232563eb)](https://github.com/sfgzs/EplStudio/releases/latest)
+[![Platform](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078d4)](https://github.com/sfgzs/EplStudio/releases/latest)
 [![Bahasa antarmuka](https://img.shields.io/badge/bahasa-%E4%B8%AD%E6%96%87%20%C2%B7%20English%20%C2%B7%20Bahasa-16a34a)](#bahasa-antarmuka)
 [![Lisensi](https://img.shields.io/badge/lisensi-gratis%20untuk%20pribadi%20%26%20komersial-eab308)](#lisensi)
+
+[Situs resmi (Bahasa Indonesia)](https://ssbi.cn/id.html) · [Rilis terbaru](https://github.com/sfgzs/EplStudio/releases/latest)
 
 <p align="center">
   <img src="docs/images/ui-id.png" alt="Jendela utama EplStudio dalam Bahasa Indonesia" width="920">
@@ -28,6 +30,8 @@ EplStudio adalah IDE untuk **otomasi industri dan pembuatan alat desktop**. Kepu
 Ini **bukan** alat low-code berbasis browser: desainer, debugger, dan host kompilator berjalan lokal dan bekerja offline.
 
 ## Mulai cepat
+
+**Unduhan langsung v0.5.0:** [Pemasang Windows (EXE)](https://github.com/sfgzs/EplStudio/releases/download/v0.5.0/EplStudio-Setup-0.5.0.exe) · [Versi portabel Windows (ZIP)](https://github.com/sfgzs/EplStudio/releases/download/v0.5.0/EplStudio-0.5.0-win-x64.zip). Lihat [rilis stabil terbaru](https://github.com/sfgzs/EplStudio/releases/latest) untuk pembaruan.
 
 | Cara | Langkah |
 | --- | --- |
@@ -91,4 +95,4 @@ Gratis untuk penggunaan pribadi dan komersial; **perangkat lunak yang Anda buat 
 
 ## Masukan
 
-Buka [issue](https://github.com/sfgzs/ElpStudio/issues) dengan **versi, langkah, gejala, tangkapan layar/log**. Menu “Bantuan → Buat paket diagnostik” mengekspor log yang sudah disamarkan.
+Buka [issue](https://github.com/sfgzs/EplStudio/issues) dengan **versi, langkah, gejala, tangkapan layar/log**. Menu “Bantuan → Buat paket diagnostik” mengekspor log yang sudah disamarkan.
