@@ -347,7 +347,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $wg = (Get-Command winget.exe -ErrorAction Stop).Source
           Write-Host 'BEGIN_NATIVE_UNINSTALL'
-          & $wg uninstall --id sfgzs.EplStudio --exact --silent --disable-interactivity
+          & $wg uninstall --id sfgzs.EplStudio --exact --source winget --silent --disable-interactivity
           $exitCode = $LASTEXITCODE
           Write-Host "NATIVE_UNINSTALL_EXIT=$exitCode"
           if ($exitCode -ne 0) { throw 'WinGet uninstall failed.' }
