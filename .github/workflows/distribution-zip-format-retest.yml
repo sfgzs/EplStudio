@@ -68,7 +68,7 @@ jobs:
               assert len(entries)==1583 and original.testzip() is None
               pos=original.start_dir
               for e in entries:
-                  name=e.filename.replace("\\","/")
+                  name=e.orig_filename.replace("\\","/")
                   pp=pathlib.PurePosixPath(name)
                   assert name and not name.startswith('/') and not pathlib.PureWindowsPath(name).is_absolute() and '..' not in pp.parts
                   assert not any(c in name for c in ':*?"<>|\x00') and not any(part.endswith((' ','.')) for part in pp.parts)
@@ -85,7 +85,7 @@ jobs:
                   cbegin=pos+46;lbegin=local+30
                   assert raw[cbegin:cbegin+n]==raw[lbegin:lbegin+n]
                   original_name=bytes(raw[cbegin:cbegin+n])
-                  assert original_name.decode('utf-8' if e.flag_bits&2048 else 'cp437')==e.filename
+                  assert original_name.decode('utf-8' if e.flag_bits&2048 else 'cp437')==e.orig_filename
                   fixed=original_name.replace(b'\\',b'/')
                   assert len(fixed)==n
                   if fixed!=original_name:
@@ -103,7 +103,7 @@ jobs:
               assert result.testzip() is None
               assert len(result.infolist())==len(hashes) and set(result.namelist())==set(hashes)
               for e in result.infolist():
-                  assert '\\' not in e.filename
+                  assert '\\' not in e.orig_filename and e.orig_filename==e.filename
                   with result.open(e) as content:
                       assert (hashlib.file_digest(content,'sha256').hexdigest(),e.file_size,e.compress_size,e.CRC)==hashes[e.filename],e.filename
           with output.open('rb') as f: outsha=hashlib.file_digest(f,'sha256').hexdigest()
