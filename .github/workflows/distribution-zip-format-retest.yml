@@ -347,7 +347,15 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $wg = (Get-Command winget.exe -ErrorAction Stop).Source
           Write-Host 'BEGIN_NATIVE_UNINSTALL'
-          & $wg uninstall --id sfgzs.EplStudio --exact --source winget --silent --disable-interactivity
+          $arpRoot = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall'
+          $entries = @(Get-ChildItem -LiteralPath $arpRoot | Where-Object PSChildName -eq 'sfgzs.EplStudio__DefaultSource')
+          if ($entries.Count -ne 1) { throw 'Expected one exact WinGet local portable registration.' }
+          $registration = Get-ItemProperty -LiteralPath $entries[0].PSPath
+          Write-Host "ARP_PRODUCT_CODE=$($entries[0].PSChildName)"
+          Write-Host "ARP_UNINSTALL_STRING=$($registration.UninstallString)"
+          $code = $entries[0].PSChildName
+          if ($registration.DisplayName -notlike 'EplStudio*' -or $registration.UninstallString -notlike "*--product-code*$code*") { throw 'Unexpected uninstall registration.' }
+          & $wg uninstall --product-code $code --exact --source winget --silent --disable-interactivity
           $exitCode = $LASTEXITCODE
           Write-Host "NATIVE_UNINSTALL_EXIT=$exitCode"
           if ($exitCode -ne 0) { throw 'WinGet uninstall failed.' }
