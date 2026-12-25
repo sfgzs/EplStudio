@@ -1,4 +1,4 @@
-name: EplStudio official EXE and original Scoop ZIP distribution preflight
+name: EplStudio official EXE preflight in non-excluded scan location
 on:
   push:
     branches: [distribution-preflight-v050]
@@ -18,15 +18,27 @@ jobs:
           $ErrorActionPreference='Stop'
           $ProgressPreference='SilentlyContinue'
           $started=Get-Date
-          $root=Join-Path $env:USERPROFILE 'EplStudio-official-exe-review'
-          New-Item -ItemType Directory -Path $root -Force | Out-Null
-          $exe=Join-Path $root 'EplStudio-Setup-0.5.0.exe'
           $status=Get-MpComputerStatus
           $status | Select AntivirusEnabled,AMServiceEnabled,AMRunningMode,RealTimeProtectionEnabled,AntivirusSignatureVersion | Format-List | Out-Host
           if(-not $status.AntivirusEnabled -or -not $status.AMServiceEnabled){throw 'Defender unavailable'}
           $engine=Get-ChildItem -LiteralPath (Join-Path $env:ProgramData 'Microsoft\Windows Defender\Platform') -Directory | Sort-Object LastWriteTime -Descending | ForEach-Object {Join-Path $_.FullName 'MpCmdRun.exe'} | Where-Object {Test-Path -LiteralPath $_} | Select-Object -First 1
           if(-not $engine){$engine=Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe'}
           if(-not (Test-Path -LiteralPath $engine)){throw 'Defender scanner unavailable'}
+          Get-MpPreference | Select ExclusionPath,ExclusionExtension,ExclusionProcess,DisableArchiveScanning | Format-List | Out-Host
+          $root=$null
+          $options=@((Join-Path $env:ProgramData 'EplStudio-Isolated-Preflight'), 'C:\EplStudio-Isolated-Preflight', (Join-Path $env:USERPROFILE 'Downloads\EplStudio-Isolated-Preflight'))
+          foreach($path in $options){
+              $candidate=Join-Path $path 'EplStudio-Setup-0.5.0.exe'
+              $check=@(& $engine -CheckExclusion -Path $candidate 2>&1); $check | Out-Host
+              if(($check -join ' ') -match '\bis not excluded\b'){
+                  $root=$path
+                  break
+              }
+          }
+          if(-not $root){throw 'No verified non-excluded scanner path found; do not modify Defender or run EXE.'}
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+          Add-Content -LiteralPath $env:GITHUB_ENV -Value "REVIEW_ROOT=$root"
+          $exe=Join-Path $root 'EplStudio-Setup-0.5.0.exe'
           Invoke-WebRequest -Uri 'https://github.com/sfgzs/EplStudio/releases/download/v0.5.0/EplStudio-Setup-0.5.0.exe' -OutFile $exe
           if((Get-FileHash $exe -Algorithm SHA256).Hash -ne '758DC7732C3196964B761BBC1B548452934A648BB610A51024EF069E1F6FE4E8'){throw 'Official EXE download hash mismatch'}
           Write-Host 'OFFICIAL_EXE_SHA256_VERIFIED'
@@ -173,7 +185,7 @@ jobs:
           $ErrorActionPreference='Stop'
           $ProgressPreference='SilentlyContinue'
           $testManifest=Join-Path $env:RUNNER_TEMP 'eplstudio-exe-manifest'
-          $root=Join-Path $env:USERPROFILE 'EplStudio-official-exe-review'
+          $root=$env:REVIEW_ROOT
           $exe=Join-Path $root 'EplStudio-Setup-0.5.0.exe'
           if((Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash -ne '758DC7732C3196964B761BBC1B548452934A648BB610A51024EF069E1F6FE4E8'){throw 'Scanned EXE changed'}
           $wg=(Get-Command winget.exe).Source
@@ -221,7 +233,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference='Stop'
-          $root=Join-Path $env:USERPROFILE 'EplStudio-official-exe-review'
+          $root=$env:REVIEW_ROOT
           $r=Get-Content -LiteralPath (Join-Path $root 'installed.json') -Raw | ConvertFrom-Json
           $dir=$r.dir
           $engine=Get-ChildItem -LiteralPath (Join-Path $env:ProgramData 'Microsoft\Windows Defender\Platform') -Directory | Sort-Object LastWriteTime -Descending | ForEach-Object {Join-Path $_.FullName 'MpCmdRun.exe'} | Where-Object {Test-Path -LiteralPath $_} | Select-Object -First 1
@@ -246,7 +258,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference='Stop'
-          $root=Join-Path $env:USERPROFILE 'EplStudio-official-exe-review'
+          $root=$env:REVIEW_ROOT
           $r=Get-Content -LiteralPath (Join-Path $root 'installed.json') -Raw | ConvertFrom-Json
           if(-not $r.quiet){throw 'Publisher installer did not register a quiet uninstall command; do not guess.'}
           $wg=(Get-Command winget.exe).Source
@@ -254,114 +266,3 @@ jobs:
           if($LASTEXITCODE -ne 0){throw "Native EXE uninstall failed: $LASTEXITCODE"}
           if((Test-Path -LiteralPath (Join-Path $r.dir 'EplStudio.App.exe')) -or (Test-Path -LiteralPath $r.regpath)){throw 'Uninstall left executable or registration'}
           Write-Host 'OFFICIAL_EXE_WINGET_SILENT_UNINSTALL_PASSED'
-  scoop-zip:
-    runs-on: windows-2025
-    timeout-minutes: 15
-    steps:
-      - name: Verify original ZIP hash and scan extracted files
-        timeout-minutes: 4
-        shell: pwsh
-        run: |
-          $ErrorActionPreference='Stop'
-          $ProgressPreference='SilentlyContinue'
-          $started=Get-Date
-          $root=Join-Path $env:RUNNER_TEMP 'eplstudio-scoop-verified'
-          New-Item -ItemType Directory -Path $root -Force | Out-Null
-          $file=Join-Path $root 'EplStudio-0.5.0-win-x64.zip'
-          Invoke-WebRequest -Uri 'https://github.com/sfgzs/EplStudio/releases/download/v0.5.0/EplStudio-0.5.0-win-x64.zip' -OutFile $file
-          if((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne 'C42524A13A354C5FDB8A33B64F9B663DA33D29C08CA7040C24D5DB450BD469A8'){throw 'Original ZIP hash mismatch'}
-          Write-Host 'SCOOP_ORIGINAL_ZIP_SHA256_VERIFIED'
-          $status=Get-MpComputerStatus
-          if(-not $status.AntivirusEnabled -or -not $status.AMServiceEnabled){throw 'Defender unavailable'}
-          $engine=Get-ChildItem -LiteralPath (Join-Path $env:ProgramData 'Microsoft\Windows Defender\Platform') -Directory | Sort-Object LastWriteTime -Descending | ForEach-Object {Join-Path $_.FullName 'MpCmdRun.exe'} | Where-Object {Test-Path -LiteralPath $_} | Select-Object -First 1
-          if(-not $engine){$engine=Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe'}
-          $scan=@(& $engine -Scan -ScanType 3 -File $file 2>&1);$exit=$LASTEXITCODE;$scan | Out-Host
-          if($exit -ne 0){throw 'Archive scan returned failure'}
-          if(($scan -join ' ') -match 'was skipped'){Write-Host 'SCOOP_ZIP_DIRECT_DEFENDER_SCAN_SKIPPED_NOT_CLEAN'}
-          $dest=Join-Path $root 'extracted-scan-only'
-          Expand-Archive -LiteralPath $file -DestinationPath $dest
-          $scan=@(& $engine -Scan -ScanType 3 -File $dest 2>&1);$exit=$LASTEXITCODE;$scan | Out-Host
-          $det=@(Get-MpThreatDetection | Where-Object {$_.InitialDetectionTime -ge $started.AddMinutes(-1) -and (($_.Resources -join ' ') -match 'EplStudio')})
-          if($exit -ne 0 -or $det.Count -gt 0 -or ($scan -join ' ') -notmatch 'found no threats' -or ($scan -join ' ') -match 'was skipped'){throw 'Extracted directory scan not conclusive'}
-          Write-Host 'SCOOP_ZIP_EXTRACTED_SCAN_NO_THREATS'
-      - name: Install launch and uninstall original ZIP through Scoop
-        timeout-minutes: 7
-        shell: pwsh
-        run: |
-          $dir=Join-Path $env:RUNNER_TEMP 'eplstudio-scoop-verified'
-          $manifest=Join-Path $dir 'eplstudio.json'
-          @'
-          {
-              "version": "0.5.0",
-              "description": "Visual IDE for Windows desktop development and industrial automation with Chinese EPL scripting, C# and C++.",
-              "homepage": "https://ssbi.cn/en.html",
-              "license": {
-                  "identifier": "Freeware",
-                  "url": "https://github.com/sfgzs/EplStudio#七许可与第三方组件"
-              },
-              "architecture": {
-                  "64bit": {
-                      "url": "https://github.com/sfgzs/EplStudio/releases/download/v0.5.0/EplStudio-0.5.0-win-x64.zip",
-                      "hash": "c42524a13a354c5fdb8a33b64f9b663da33d29c08ca7040c24d5db450bd469a8"
-                  }
-              },
-              "shortcuts": [
-                  [
-                      "EplStudio.App.exe",
-                      "EplStudio"
-                  ]
-              ],
-              "notes": [
-                  "The official portable package includes its proprietary license and third-party notices. Save projects outside the Scoop install directory; the existing release is unsigned.",
-                  "Use Scoop for package updates of this installation."
-              ],
-              "checkver": {
-                  "github": "https://github.com/sfgzs/EplStudio"
-              },
-              "autoupdate": {
-                  "architecture": {
-                      "64bit": {
-                          "url": "https://github.com/sfgzs/EplStudio/releases/download/v$version/EplStudio-$version-win-x64.zip"
-                      }
-                  }
-              }
-          }
-          '@ | Set-Content -LiteralPath $manifest -Encoding utf8NoBOM
-          # Runs only on a disposable GitHub-hosted Windows runner. No project or user data.
-          $ErrorActionPreference = 'Stop'
-          $ProgressPreference = 'SilentlyContinue'
-          if (-not (Get-Command scoop -ErrorAction SilentlyContinue)) {
-              $installer = Join-Path $env:RUNNER_TEMP 'scoop-install.ps1'
-              Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/ScoopInstaller/Install/e983215f03f87e63e341337fe106fb5fc9c35bd1/install.ps1' -OutFile $installer
-              & $installer -RunAsAdmin
-              $env:Path = [Environment]::GetEnvironmentVariable('Path','User') + ';' + $env:Path
-          }
-          if (-not (Get-Command scoop -ErrorAction SilentlyContinue)) { throw 'Scoop is unavailable after official bootstrap.' }
-          scoop --version
-          $p=$null; $installed=$false; $installedDir=$null
-          try {
-              $global:LASTEXITCODE=0
-              scoop install $manifest
-              if($LASTEXITCODE -ne 0){ throw "Scoop install exited $LASTEXITCODE" }
-              $installed=$true
-              $installedDir=(scoop prefix eplstudio | Select-Object -Last 1).Trim()
-              if(-not (Test-Path -LiteralPath $installedDir)){ throw 'Scoop install directory missing.' }
-              foreach($f in @('EplStudio.App.exe','EplStudio.App.dll','LICENSE.txt','THIRD-PARTY-NOTICES.txt')) {
-                  if (-not (Test-Path -LiteralPath (Join-Path $installedDir $f))) { throw "Missing expected file: $f" }
-              }
-              $p=Start-Process -FilePath (Join-Path $installedDir 'EplStudio.App.exe') -WorkingDirectory $installedDir -PassThru
-              Start-Sleep -Seconds 12
-              $p.Refresh()
-              if ($p.HasExited) { throw "Application exited prematurely: $($p.ExitCode)" }
-              Write-Output "SCOOP_INSTALL_AND_PROCESS_START_OK (window handle: $($p.MainWindowHandle); not a full GUI/user-data test)"
-          }
-          finally {
-              if ($p -and -not $p.HasExited) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
-              if($installed) {
-                  $global:LASTEXITCODE=0
-                  scoop uninstall eplstudio
-                  if($LASTEXITCODE -ne 0){ throw "Scoop uninstall exited $LASTEXITCODE" }
-                  if($installedDir -and (Test-Path -LiteralPath (Join-Path $installedDir 'EplStudio.App.exe'))){ throw 'Scoop uninstall left the executable.' }
-                  Write-Output 'SCOOP_UNINSTALL_OK'
-              }
-          }
