@@ -1,0 +1,296 @@
+name: EplStudio standard ZIP format retest
+on:
+  push:
+    branches: [distribution-preflight-v050]
+    paths:
+      - '.github/workflows/distribution-zip-format-retest.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  retest:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - name: Normalize archive, verify identical member hashes, scan and test
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $started = Get-Date
+          $root = Join-Path $env:RUNNER_TEMP 'eplstudio-zip-format-retest'
+          $served = Join-Path $root 'loopback-package'
+          $expanded = Join-Path $root 'extracted-scan-only'
+          New-Item -ItemType Directory -Path $served -Force | Out-Null
+          $original = Join-Path $root 'EplStudio-0.5.0-win-x64.zip'
+          $newZip = Join-Path $served 'EplStudio-0.5.0-win-x64-standard-r1.zip'
+          $report = Join-Path $root 'integrity.json'
+          $repacker = Join-Path $root 'normalize-member-paths.py'
+          $testManifest = Join-Path $root 'local-manifest'
+          $py = (Get-Command python -ErrorAction Stop).Source
+
+          $status = Get-MpComputerStatus -ErrorAction Stop
+          $status | Select-Object AntivirusEnabled,AMServiceEnabled,AMRunningMode,RealTimeProtectionEnabled,AntivirusSignatureVersion | Format-List | Out-Host
+          if (-not $status.AntivirusEnabled -or -not $status.AMServiceEnabled) { throw 'Defender unavailable; no package execution permitted.' }
+
+          $engine = Get-ChildItem -LiteralPath (Join-Path $env:ProgramData 'Microsoft\Windows Defender\Platform') -Directory -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | ForEach-Object { Join-Path $_.FullName 'MpCmdRun.exe' } | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          if (-not $engine) { $engine = Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe' }
+          if (-not (Test-Path -LiteralPath $engine)) { throw 'Defender scanner unavailable.' }
+
+          function Scan-VerifiedPath([string]$target) {
+              & $engine -Scan -ScanType 3 -File $target
+              $scanExit = $LASTEXITCODE
+              $detections = @(Get-MpThreatDetection -ErrorAction Stop | Where-Object {
+                  $_.InitialDetectionTime -ge $started.AddMinutes(-1) -and (($_.Resources -join ' ') -match 'eplstudio-zip-format-retest|EplStudio-0\.5\.0-win-x64')
+              })
+              Write-Output "DEFENDER_SCAN_TARGET=$target EXIT=$scanExit DETECTIONS=$($detections.Count)"
+              if ($scanExit -ne 0 -or $detections.Count -gt 0 -or -not (Test-Path -LiteralPath $target)) {
+                  $detections | Select-Object ThreatID,Resources,ActionSuccess | Format-List | Out-Host
+                  throw 'Security scan did not pass; installation is forbidden.'
+              }
+          }
+
+          # No executable is launched before the original hash, every member hash and Defender scans pass.
+          Invoke-WebRequest -Uri 'https://github.com/sfgzs/EplStudio/releases/download/v0.5.0/EplStudio-0.5.0-win-x64.zip' -OutFile $original
+          if ((Get-FileHash -LiteralPath $original -Algorithm SHA256).Hash -ne 'C42524A13A354C5FDB8A33B64F9B663DA33D29C08CA7040C24D5DB450BD469A8') { throw 'Official release SHA mismatch.' }
+          @'
+          """Normalize non-standard ZIP header path separators, preserving all member/compressed data."""
+          import collections, hashlib, json, pathlib, stat, struct, sys, zipfile
+          source, output, report = map(pathlib.Path, sys.argv[1:4])
+          EXPECTED = "c42524a13a354c5fdb8a33b64f9b663da33d29c08ca7040c24d5db450bd469a8"
+          assert source.resolve() != output.resolve() and not output.exists()
+          raw = bytearray(source.read_bytes())
+          assert hashlib.sha256(raw).hexdigest() == EXPECTED, "Original release SHA-256 mismatch"
+          hashes = {}; seen=set(); changed=0; replaced=0
+          with zipfile.ZipFile(source) as original:
+              entries=original.infolist()
+              assert len(entries)==1583 and original.testzip() is None
+              pos=original.start_dir
+              for e in entries:
+                  name=e.filename.replace("\\","/")
+                  pp=pathlib.PurePosixPath(name)
+                  assert name and not name.startswith('/') and not pathlib.PureWindowsPath(name).is_absolute() and '..' not in pp.parts
+                  assert not any(c in name for c in ':*?"<>|\x00') and not any(part.endswith((' ','.')) for part in pp.parts)
+                  key=name.rstrip('/').casefold()
+                  assert key not in seen
+                  seen.add(key)
+                  assert not (e.flag_bits&1) and not stat.S_ISLNK(e.external_attr>>16)
+                  assert raw[pos:pos+4]==b'PK\x01\x02'
+                  n,x,c=struct.unpack_from('<HHH',raw,pos+28)
+                  local=struct.unpack_from('<I',raw,pos+42)[0]
+                  assert local==e.header_offset and raw[local:local+4]==b'PK\x03\x04'
+                  ln,lx=struct.unpack_from('<HH',raw,local+26)
+                  assert ln==n
+                  cbegin=pos+46;lbegin=local+30
+                  assert raw[cbegin:cbegin+n]==raw[lbegin:lbegin+n]
+                  original_name=bytes(raw[cbegin:cbegin+n])
+                  assert original_name.decode('utf-8' if e.flag_bits&2048 else 'cp437')==e.filename
+                  fixed=original_name.replace(b'\\',b'/')
+                  assert len(fixed)==n
+                  if fixed!=original_name:
+                      raw[cbegin:cbegin+n]=fixed
+                      raw[lbegin:lbegin+n]=fixed
+                      changed+=1;replaced+=2*original_name.count(b'\\')
+                  pos=pos+46+n+x+c
+                  with original.open(e) as member:
+                      hashes[name]=(hashlib.file_digest(member,'sha256').hexdigest(),e.file_size,e.compress_size,e.CRC)
+          assert changed==1263 and replaced==5948
+          assert raw[pos:pos+4]==b'PK\x05\x06'
+          with output.open('xb') as f:f.write(raw)
+          del raw
+          with zipfile.ZipFile(output) as result:
+              assert result.testzip() is None
+              assert len(result.infolist())==len(hashes) and set(result.namelist())==set(hashes)
+              for e in result.infolist():
+                  assert '\\' not in e.filename
+                  with result.open(e) as content:
+                      assert (hashlib.file_digest(content,'sha256').hexdigest(),e.file_size,e.compress_size,e.CRC)==hashes[e.filename],e.filename
+          with output.open('rb') as f: outsha=hashlib.file_digest(f,'sha256').hexdigest()
+          assert source.stat().st_size==output.stat().st_size
+          receipt={'source_sha256':EXPECTED,'corrected_sha256':outsha,'archive_bytes':output.stat().st_size,'entries_verified':len(hashes),'path_entries_corrected':changed,'zip_header_separator_bytes_corrected':replaced,'all_member_content_sha256_matches':True,'all_compressed_sizes_and_crc_match':True,'entries':{name:{'sha256':v[0],'uncompressed_bytes':v[1],'compressed_bytes':v[2],'crc32':f'{v[3]:08x}'} for name,v in hashes.items()}}
+          report.write_text(json.dumps(receipt,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+          print(json.dumps({k:v for k,v in receipt.items() if k!='entries'},ensure_ascii=False))
+          '@ | Set-Content -LiteralPath $repacker -Encoding utf8NoBOM
+          & $py $repacker $original $newZip $report
+          if ($LASTEXITCODE -ne 0) { throw 'ZIP format correction or per-file verification failed.' }
+          if ((Get-FileHash -LiteralPath $newZip -Algorithm SHA256).Hash -ne '10D18953F24C7E2B7AE61B435B7695FA7746A4656271060148D8DE24EAA6CB72') { throw 'Candidate bytes differ from independently verified archive.' }
+          Write-Output 'EXACT_STANDARD_ARCHIVE_VERIFIED'
+          Scan-VerifiedPath $newZip
+          Expand-Archive -LiteralPath $newZip -DestinationPath $expanded
+          Scan-VerifiedPath $expanded
+          Write-Output 'DEFENDER_CORRECTED_ZIP_AND_CONTENTS_SCAN_PASSED'
+
+          # Only the verified new package is served to this disposable machine itself. SHA-256 and archive security checks stay enforced.
+          New-Item -ItemType Directory -Path $testManifest -Force | Out-Null
+          @'
+          # Draft for Windows Package Manager; schema validated locally, Windows runtime testing pending.
+          # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.10.0.schema.json
+
+          PackageIdentifier: sfgzs.EplStudio
+          PackageVersion: 0.5.0
+          Platform:
+          - Windows.Desktop
+          InstallerType: zip
+          NestedInstallerType: portable
+          NestedInstallerFiles:
+          - RelativeFilePath: EplStudio.App.exe
+            PortableCommandAlias: eplstudio
+          Commands:
+          - eplstudio
+          ReleaseDate: '2026-12-17'
+          Installers:
+          - Architecture: x64
+            InstallerUrl: http://127.0.0.1:18791/EplStudio-0.5.0-win-x64-standard-r1.zip
+            InstallerSha256: 10D18953F24C7E2B7AE61B435B7695FA7746A4656271060148D8DE24EAA6CB72
+          ManifestType: installer
+          ManifestVersion: 1.10.0
+          '@ | Set-Content -LiteralPath (Join-Path $testManifest 'sfgzs.EplStudio.installer.yaml') -Encoding utf8NoBOM
+          @'
+          # Draft for Windows Package Manager; schema validated locally, Windows runtime testing pending.
+          # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.10.0.schema.json
+
+          PackageIdentifier: sfgzs.EplStudio
+          PackageVersion: 0.5.0
+          PackageLocale: en-US
+          Publisher: sfgzs
+          PublisherUrl: https://github.com/sfgzs
+          PublisherSupportUrl: https://github.com/sfgzs/EplStudio/issues
+          PackageName: EplStudio
+          License: Proprietary freeware
+          Copyright: Copyright (c) 2026 EplStudio author
+          ReleaseNotesUrl: https://github.com/sfgzs/EplStudio/releases/tag/v0.5.0
+          PackageUrl: https://ssbi.cn/en.html
+          ShortDescription: Visual Windows IDE for industrial automation and desktop development.
+          Description: EplStudio is a visual development environment for Windows desktop applications and industrial automation. It supports Chinese EPL scripting, C# and C++ projects, a visual form designer, debugging, local builds and industrial communication components including Modbus, Siemens S7, OPC UA and MQTT. Free for personal and commercial use under the included proprietary license. Windows 10/11 x64 with bundled .NET runtime.
+          InstallationNotes: This is the official portable edition. Keep projects outside the installed package folder; use WinGet for package updates. The publisher currently distributes unsigned binaries. Verify the download source and never disable Windows security protections.
+          Tags:
+          - ide
+          - developer-tools
+          - desktop-development
+          - industrial-automation
+          - modbus
+          - csharp
+          - epl
+          - mqtt
+          ManifestType: defaultLocale
+          ManifestVersion: 1.10.0
+          Moniker: eplstudio
+          '@ | Set-Content -LiteralPath (Join-Path $testManifest 'sfgzs.EplStudio.locale.en-US.yaml') -Encoding utf8NoBOM
+          @'
+          # Draft for Windows Package Manager; schema validated locally, Windows runtime testing pending.
+          # yaml-language-server: $schema=https://aka.ms/winget-manifest.locale.1.10.0.schema.json
+
+          PackageIdentifier: sfgzs.EplStudio
+          PackageVersion: 0.5.0
+          PackageLocale: id-ID
+          Publisher: sfgzs
+          PublisherUrl: https://github.com/sfgzs
+          PublisherSupportUrl: https://github.com/sfgzs/EplStudio/issues
+          PackageName: EplStudio
+          License: Proprietary freeware
+          Copyright: Copyright (c) 2026 EplStudio author
+          ReleaseNotesUrl: https://github.com/sfgzs/EplStudio/releases/tag/v0.5.0
+          PackageUrl: https://ssbi.cn/id.html
+          ShortDescription: IDE visual Windows untuk otomatisasi industri dan pengembangan aplikasi desktop.
+          Description: EplStudio mendukung skrip EPL berbahasa Mandarin, proyek C# dan C++, desainer formulir visual, debugging, build lokal, dan komunikasi industri seperti Modbus, S7, OPC UA, serta MQTT. Windows 10/11 x64 dengan runtime .NET bawaan. Gratis untuk penggunaan pribadi dan komersial sesuai lisensi proprietary dalam paket.
+          InstallationNotes: Edisi portabel resmi. Simpan proyek di luar direktori instalasi dan gunakan WinGet untuk memperbarui paket ini. Paket saat ini belum ditandatangani; verifikasi sumber dan jangan nonaktifkan perlindungan Windows.
+          Tags:
+          - ide
+          - otomatisasi-industri
+          - modbus
+          - csharp
+          - epl
+          - mqtt
+          ManifestType: locale
+          ManifestVersion: 1.10.0
+          '@ | Set-Content -LiteralPath (Join-Path $testManifest 'sfgzs.EplStudio.locale.id-ID.yaml') -Encoding utf8NoBOM
+          @'
+          # Draft for Windows Package Manager; schema validated locally, Windows runtime testing pending.
+          # yaml-language-server: $schema=https://aka.ms/winget-manifest.locale.1.10.0.schema.json
+
+          PackageIdentifier: sfgzs.EplStudio
+          PackageVersion: 0.5.0
+          PackageLocale: zh-CN
+          Publisher: sfgzs
+          PublisherUrl: https://github.com/sfgzs
+          PublisherSupportUrl: https://github.com/sfgzs/EplStudio/issues
+          PackageName: EplStudio
+          License: Proprietary freeware
+          Copyright: Copyright (c) 2026 EplStudio author
+          ReleaseNotesUrl: https://github.com/sfgzs/EplStudio/releases/tag/v0.5.0
+          PackageUrl: https://ssbi.cn/
+          ShortDescription: 面向工业自动化与 Windows 桌面开发的中文可视化 IDE。
+          Description: EplStudio 支持中文 EPL 脚本、C#、C++ 工程、可视化窗体设计、调试、离线构建及 Modbus、S7、OPC UA、MQTT 等工业通讯组件。支持 Windows 10/11 x64，内置 .NET 运行时，个人和商业用途遵照随包专有许可免费使用。
+          InstallationNotes: 这是官方便携版。请将自己的工程保存到安装目录之外，通过 WinGet 管理该安装的版本更新。当前软件包未签名；核实来源并保持 Windows 安全防护开启。
+          Tags:
+          - ide
+          - 中文编程
+          - 工业自动化
+          - modbus
+          - csharp
+          - epl
+          - mqtt
+          ManifestType: locale
+          ManifestVersion: 1.10.0
+          '@ | Set-Content -LiteralPath (Join-Path $testManifest 'sfgzs.EplStudio.locale.zh-CN.yaml') -Encoding utf8NoBOM
+          @'
+          # Draft for Windows Package Manager; schema validated locally, Windows runtime testing pending.
+          # yaml-language-server: $schema=https://aka.ms/winget-manifest.version.1.10.0.schema.json
+
+          PackageIdentifier: sfgzs.EplStudio
+          PackageVersion: 0.5.0
+          DefaultLocale: en-US
+          ManifestType: version
+          ManifestVersion: 1.10.0
+          '@ | Set-Content -LiteralPath (Join-Path $testManifest 'sfgzs.EplStudio.yaml') -Encoding utf8NoBOM
+
+          $server = $null
+          $app = $null
+          $installed = $false
+          $installedDir = $null
+          $wg = (Get-Command winget.exe -ErrorAction Stop).Source
+          try {
+              $server = Start-Process -FilePath $py -ArgumentList @('-m','http.server','18791','--bind','127.0.0.1','--directory',$served) -PassThru -WindowStyle Hidden
+              $ready = $false
+              for ($i=0; $i -lt 10; $i++) {
+                  try {
+                      $head = Invoke-WebRequest -Uri 'http://127.0.0.1:18791/EplStudio-0.5.0-win-x64-standard-r1.zip' -Method Head -TimeoutSec 2
+                      if ($head.StatusCode -eq 200) { $ready = $true; break }
+                  } catch { Start-Sleep -Seconds 1 }
+              }
+              if (-not $ready) { throw 'Isolated loopback package fixture could not start.' }
+
+              & $wg validate --manifest $testManifest
+              if ($LASTEXITCODE -ne 0) { throw 'Manifest validation did not pass; no installation attempted.' }
+              & $wg settings --enable LocalManifestFiles
+              if ($LASTEXITCODE -ne 0) { throw 'Local manifest testing unavailable on runner.' }
+              & $wg install --manifest $testManifest --scope user --silent --disable-interactivity
+              if ($LASTEXITCODE -ne 0) { throw "WinGet install failed: $LASTEXITCODE" }
+              $installed = $true
+              $packageRoot = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages'
+              $folders = @(Get-ChildItem -LiteralPath $packageRoot -Directory -ErrorAction Stop | Where-Object Name -like 'sfgzs.EplStudio*')
+              if ($folders.Count -ne 1) { throw 'Expected one managed WinGet EplStudio directory.' }
+              $installedDir = $folders[0].FullName
+              foreach ($f in @('EplStudio.App.exe','EplStudio.App.dll','LICENSE.txt','THIRD-PARTY-NOTICES.txt')) {
+                  if (-not (Test-Path -LiteralPath (Join-Path $installedDir $f))) { throw "Expected installed file missing: $f" }
+              }
+              $aliasPath = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links\eplstudio.exe'
+              if (-not (Test-Path -LiteralPath $aliasPath)) { throw 'WinGet portable command alias missing.' }
+              # Authorized runtime smoke test only after the scanner and native WinGet install succeed.
+              $app = Start-Process -FilePath $aliasPath -WorkingDirectory $installedDir -PassThru
+              Start-Sleep -Seconds 12
+              $app.Refresh()
+              if ($app.HasExited) { throw "EplStudio exited prematurely: $($app.ExitCode)" }
+              Write-Output "CORRECTED_WIN_GET_INSTALL_AND_PROCESS_STARTED_WINDOW_HANDLE=$($app.MainWindowHandle)"
+          }
+          finally {
+              if ($app -and -not $app.HasExited) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue }
+              if ($installed) {
+                  & $wg uninstall --id sfgzs.EplStudio --exact --silent --disable-interactivity
+                  if ($LASTEXITCODE -ne 0) { throw 'WinGet uninstall failed.' }
+                  if ($installedDir -and (Test-Path -LiteralPath (Join-Path $installedDir 'EplStudio.App.exe'))) { throw 'Uninstall left executable.' }
+                  Write-Output 'CORRECTED_WIN_GET_UNINSTALL_PASSED'
+              }
+              if ($server -and -not $server.HasExited) { Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue }
+          }
