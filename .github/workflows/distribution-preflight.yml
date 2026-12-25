@@ -16,6 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
+          ref: refs/heads/distribution-preflight-v050
           persist-credentials: false
       - name: Validate, install, start and uninstall local WinGet candidate
         shell: pwsh
@@ -27,6 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
+          ref: refs/heads/distribution-preflight-v050
           persist-credentials: false
       - name: Install, start and uninstall local Scoop candidate
         shell: pwsh
