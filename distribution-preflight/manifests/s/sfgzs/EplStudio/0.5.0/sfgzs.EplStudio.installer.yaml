@@ -10,7 +10,6 @@ NestedInstallerType: portable
 NestedInstallerFiles:
 - RelativeFilePath: EplStudio.App.exe
   PortableCommandAlias: eplstudio
-Scope: user
 Commands:
 - eplstudio
 ReleaseDate: '2026-12-17'

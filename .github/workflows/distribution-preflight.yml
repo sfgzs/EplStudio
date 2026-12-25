@@ -27,7 +27,7 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP 'eplstudio-preflight'
           $files = @{
             'distribution-preflight/manifests/s/sfgzs/EplStudio/0.5.0/sfgzs.EplStudio.locale.en-US.yaml' = '4DDE226479769951CD4C25EE9D6F2AA978E408E4BFBFEC7A76E17C175F19A06A'
-            'distribution-preflight/manifests/s/sfgzs/EplStudio/0.5.0/sfgzs.EplStudio.installer.yaml' = 'B6A70C1A5810857DCC0E198E62A80F9CB610E66F71DC335186A44EDAADE4FA80'
+            'distribution-preflight/manifests/s/sfgzs/EplStudio/0.5.0/sfgzs.EplStudio.installer.yaml' = '8B8E712231C1AC572DF8979B73392F59BBD04B04FC6B4E5BBCD53C1619831E6F'
             'distribution-preflight/manifests/s/sfgzs/EplStudio/0.5.0/sfgzs.EplStudio.yaml' = '2D1185B302844196F1944BB0AEDD96709479E13CBE40B52CD6B6FAD7BF553E07'
             'distribution-preflight/manifests/s/sfgzs/EplStudio/0.5.0/sfgzs.EplStudio.locale.zh-CN.yaml' = '2740D4D3A095C4772551702C3ED28644D84131F0F7F887A24EA4411CF87B9CF4'
             'distribution-preflight/manifests/s/sfgzs/EplStudio/0.5.0/sfgzs.EplStudio.locale.id-ID.yaml' = '11B957F1E0F56C19EEC3907688DD718B26209FF4CA6942498BF64AF0B407B91F'
