@@ -13,7 +13,8 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 20
     steps:
-      - name: Normalize archive, verify identical member hashes, scan and test
+      - name: Normalize ZIP, verify content, scan and install
+        timeout-minutes: 7
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -38,9 +39,17 @@ jobs:
           if (-not $engine) { $engine = Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe' }
           if (-not (Test-Path -LiteralPath $engine)) { throw 'Defender scanner unavailable.' }
 
-          function Scan-VerifiedPath([string]$target) {
-              & $engine -Scan -ScanType 3 -File $target
+          function Scan-VerifiedPath([string]$target, [bool]$allowArchiveSkip = $false) {
+              $scanOutput = @(& $engine -Scan -ScanType 3 -File $target 2>&1)
               $scanExit = $LASTEXITCODE
+              $scanOutput | ForEach-Object { Write-Host $_ }
+              $scanText = $scanOutput -join "`n"
+              if ($scanText -match 'was skipped') {
+                  if (-not $allowArchiveSkip) { throw 'Defender skipped extracted content; do not execute.' }
+                  Write-Host 'DEFENDER_ARCHIVE_SCAN_SKIPPED_NOT_A_CLEAN_RESULT'
+              } elseif ($scanText -match 'found no threats') {
+                  Write-Host "DEFENDER_CONFIRMED_NO_THREATS=$target"
+              } else { throw 'Defender scan result not conclusive; do not execute.' }
               $detections = @(Get-MpThreatDetection -ErrorAction Stop | Where-Object {
                   $_.InitialDetectionTime -ge $started.AddMinutes(-1) -and (($_.Resources -join ' ') -match 'eplstudio-zip-format-retest|EplStudio-0\.5\.0-win-x64')
               })
@@ -51,7 +60,7 @@ jobs:
               }
           }
 
-          # No executable is launched before the original hash, every member hash and Defender scans pass.
+          # No package execution before exact hashes, confirmed extracted content scan, and native WinGet archive safety checks.
           Invoke-WebRequest -Uri 'https://github.com/sfgzs/EplStudio/releases/download/v0.5.0/EplStudio-0.5.0-win-x64.zip' -OutFile $original
           if ((Get-FileHash -LiteralPath $original -Algorithm SHA256).Hash -ne 'C42524A13A354C5FDB8A33B64F9B663DA33D29C08CA7040C24D5DB450BD469A8') { throw 'Official release SHA mismatch.' }
           @'
@@ -116,10 +125,23 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'ZIP format correction or per-file verification failed.' }
           if ((Get-FileHash -LiteralPath $newZip -Algorithm SHA256).Hash -ne '10D18953F24C7E2B7AE61B435B7695FA7746A4656271060148D8DE24EAA6CB72') { throw 'Candidate bytes differ from independently verified archive.' }
           Write-Output 'EXACT_STANDARD_ARCHIVE_VERIFIED'
-          Scan-VerifiedPath $newZip
+          Scan-VerifiedPath $newZip $true
           Expand-Archive -LiteralPath $newZip -DestinationPath $expanded
+          @'
+          import hashlib, json, pathlib, sys
+          root=pathlib.Path(sys.argv[1]); entries=json.loads(pathlib.Path(sys.argv[2]).read_text(encoding='utf-8'))['entries']
+          for name, item in entries.items():
+              p=root/name
+              if name.endswith('/'):
+                  assert p.is_dir(), name
+              else:
+                  with p.open('rb') as f: assert hashlib.file_digest(f,'sha256').hexdigest()==item['sha256'], name
+          print('EXTRACTED_CONTENT_HASHES_VERIFIED',len(entries))
+          '@ | Set-Content -LiteralPath (Join-Path $root 'verify-extracted.py') -Encoding utf8NoBOM
+          & $py (Join-Path $root 'verify-extracted.py') $expanded $report
+          if ($LASTEXITCODE -ne 0) { throw 'Extracted content hash verification failed.' }
           Scan-VerifiedPath $expanded
-          Write-Output 'DEFENDER_CORRECTED_ZIP_AND_CONTENTS_SCAN_PASSED'
+          Write-Output 'DEFENDER_EXTRACTED_CONTENT_SCAN_PASSED'
 
           # Only the verified new package is served to this disposable machine itself. SHA-256 and archive security checks stay enforced.
           New-Item -ItemType Directory -Path $testManifest -Force | Out-Null
@@ -246,9 +268,6 @@ jobs:
           '@ | Set-Content -LiteralPath (Join-Path $testManifest 'sfgzs.EplStudio.yaml') -Encoding utf8NoBOM
 
           $server = $null
-          $app = $null
-          $installed = $false
-          $installedDir = $null
           $wg = (Get-Command winget.exe -ErrorAction Stop).Source
           try {
               $server = Start-Process -FilePath $py -ArgumentList @('-m','http.server','18791','--bind','127.0.0.1','--directory',$served) -PassThru -WindowStyle Hidden
@@ -260,37 +279,83 @@ jobs:
                   } catch { Start-Sleep -Seconds 1 }
               }
               if (-not $ready) { throw 'Isolated loopback package fixture could not start.' }
-
               & $wg validate --manifest $testManifest
-              if ($LASTEXITCODE -ne 0) { throw 'Manifest validation did not pass; no installation attempted.' }
+              if ($LASTEXITCODE -ne 0) { throw 'Manifest validation failed.' }
               & $wg settings --enable LocalManifestFiles
-              if ($LASTEXITCODE -ne 0) { throw 'Local manifest testing unavailable on runner.' }
+              if ($LASTEXITCODE -ne 0) { throw 'Local manifest testing unavailable.' }
+              Write-Host 'BEGIN_NATIVE_INSTALL'
               & $wg install --manifest $testManifest --scope user --silent --disable-interactivity
-              if ($LASTEXITCODE -ne 0) { throw "WinGet install failed: $LASTEXITCODE" }
-              $installed = $true
-              $packageRoot = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages'
-              $folders = @(Get-ChildItem -LiteralPath $packageRoot -Directory -ErrorAction Stop | Where-Object Name -like 'sfgzs.EplStudio*')
-              if ($folders.Count -ne 1) { throw 'Expected one managed WinGet EplStudio directory.' }
-              $installedDir = $folders[0].FullName
-              foreach ($f in @('EplStudio.App.exe','EplStudio.App.dll','LICENSE.txt','THIRD-PARTY-NOTICES.txt')) {
-                  if (-not (Test-Path -LiteralPath (Join-Path $installedDir $f))) { throw "Expected installed file missing: $f" }
-              }
-              $aliasPath = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links\eplstudio.exe'
-              if (-not (Test-Path -LiteralPath $aliasPath)) { throw 'WinGet portable command alias missing.' }
-              # Authorized runtime smoke test only after the scanner and native WinGet install succeed.
-              $app = Start-Process -FilePath $aliasPath -WorkingDirectory $installedDir -PassThru
-              Start-Sleep -Seconds 12
-              $app.Refresh()
-              if ($app.HasExited) { throw "EplStudio exited prematurely: $($app.ExitCode)" }
-              Write-Output "CORRECTED_WIN_GET_INSTALL_AND_PROCESS_STARTED_WINDOW_HANDLE=$($app.MainWindowHandle)"
-          }
-          finally {
-              if ($app -and -not $app.HasExited) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue }
-              if ($installed) {
-                  & $wg uninstall --id sfgzs.EplStudio --exact --silent --disable-interactivity
-                  if ($LASTEXITCODE -ne 0) { throw 'WinGet uninstall failed.' }
-                  if ($installedDir -and (Test-Path -LiteralPath (Join-Path $installedDir 'EplStudio.App.exe'))) { throw 'Uninstall left executable.' }
-                  Write-Output 'CORRECTED_WIN_GET_UNINSTALL_PASSED'
-              }
+              $installExit = $LASTEXITCODE
+              Write-Host "NATIVE_INSTALL_EXIT=$installExit"
+              if ($installExit -ne 0) { throw "WinGet install failed: $installExit" }
+              Write-Host 'CORRECTED_WIN_GET_INSTALL_PASSED'
+          } finally {
               if ($server -and -not $server.HasExited) { Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue }
+              Write-Host 'LOOPBACK_FIXTURE_CLOSED'
           }
+
+      - name: Verify installed files and launch the installed application
+        id: launch
+        timeout-minutes: 3
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $packageRoot = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages'
+          Write-Host "CHECK_PACKAGE_DIRECTORY=$packageRoot"
+          $folders = @(Get-ChildItem -LiteralPath $packageRoot -Directory -ErrorAction Stop | Where-Object Name -like 'sfgzs.EplStudio*')
+          if ($folders.Count -ne 1) { throw 'Expected one managed WinGet EplStudio directory.' }
+          $dir = $folders[0].FullName
+          foreach ($f in @('EplStudio.App.exe','EplStudio.App.dll','LICENSE.txt','THIRD-PARTY-NOTICES.txt')) {
+              if (-not (Test-Path -LiteralPath (Join-Path $dir $f))) { throw "Expected installed file missing: $f" }
+          }
+          $aliasPath = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links\eplstudio.exe'
+          if (-not (Test-Path -LiteralPath $aliasPath)) { throw 'WinGet portable command alias missing.' }
+          Get-Item -LiteralPath $aliasPath | Select-Object FullName, LinkType, Target | Format-List | Out-Host
+          Write-Host 'PORTABLE_ALIAS_PRESENT'
+          $report = Join-Path $env:RUNNER_TEMP 'eplstudio-zip-format-retest\integrity.json'
+          $entries = (Get-Content -LiteralPath $report -Raw | ConvertFrom-Json -AsHashtable).entries
+          $exe = Join-Path $dir 'EplStudio.App.exe'
+          if ((Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash -ne $entries['EplStudio.App.exe'].sha256) { throw 'Installed EXE differs from verified archive.' }
+          $app = $null
+          try {
+              Write-Host 'BEGIN_DIRECT_EXE_SMOKE_TEST'
+              $startInfo = [System.Diagnostics.ProcessStartInfo]::new()
+              $startInfo.FileName = $exe
+              $startInfo.WorkingDirectory = $dir
+              $startInfo.UseShellExecute = $false
+              $app = [System.Diagnostics.Process]::Start($startInfo)
+              Write-Host "APP_PID=$($app.Id)"
+              for ($i=0; $i -lt 20; $i++) {
+                  Start-Sleep -Seconds 2
+                  $app.Refresh()
+                  if ($app.HasExited) { throw "EplStudio exited prematurely: $($app.ExitCode)" }
+                  if ($app.MainWindowHandle -ne 0) {
+                      Write-Host "CORRECTED_WIN_GET_INSTALL_AND_PROCESS_STARTED_WINDOW_HANDLE=$($app.MainWindowHandle)"
+                      break
+                  }
+              }
+              if ($app.MainWindowHandle -eq 0) { throw 'Application process did not expose a main window within 40 seconds.' }
+          } finally {
+              if ($app -and -not $app.HasExited) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue }
+          }
+
+      - name: Verify WinGet uninstall
+        if: ${{ !cancelled() && steps.launch.outcome != 'skipped' }}
+        timeout-minutes: 4
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $wg = (Get-Command winget.exe -ErrorAction Stop).Source
+          Write-Host 'BEGIN_NATIVE_UNINSTALL'
+          & $wg uninstall --id sfgzs.EplStudio --exact --silent --disable-interactivity
+          $exitCode = $LASTEXITCODE
+          Write-Host "NATIVE_UNINSTALL_EXIT=$exitCode"
+          if ($exitCode -ne 0) { throw 'WinGet uninstall failed.' }
+          $packageRoot = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages'
+          $folders = @(Get-ChildItem -LiteralPath $packageRoot -Directory -ErrorAction Stop | Where-Object Name -like 'sfgzs.EplStudio*')
+          foreach ($f in $folders) {
+              if (Test-Path -LiteralPath (Join-Path $f.FullName 'EplStudio.App.exe')) { throw 'Uninstall left executable.' }
+          }
+          $aliasPath = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links\eplstudio.exe'
+          if (Test-Path -LiteralPath $aliasPath) { throw 'Uninstall left alias.' }
+          Write-Host 'CORRECTED_WIN_GET_UNINSTALL_PASSED'
