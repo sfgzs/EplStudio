@@ -1,0 +1,117 @@
+name: EplStudio v0.5.0 read-only security review
+on:
+  push:
+    branches: [distribution-preflight-v050]
+    paths:
+      - '.github/workflows/distribution-security-review.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  defender:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - asset: EplStudio-0.5.0-win-x64.zip
+            sha256: C42524A13A354C5FDB8A33B64F9B663DA33D29C08CA7040C24D5DB450BD469A8
+            kind: zip
+          - asset: EplStudio-Setup-0.5.0.exe
+            sha256: 758DC7732C3196964B761BBC1B548452934A648BB610A51024EF069E1F6FE4E8
+            kind: exe
+    name: Defender scan (${{ matrix.kind }})
+    steps:
+      - name: Check Defender state and scan exact release asset without executing it
+        shell: powershell
+        env:
+          REVIEW_ASSET: ${{ matrix.asset }}
+          REVIEW_SHA: ${{ matrix.sha256 }}
+          REVIEW_KIND: ${{ matrix.kind }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $started = Get-Date
+          $root = Join-Path $env:RUNNER_TEMP 'eplstudio-security-review'
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+          $file = Join-Path $root $env:REVIEW_ASSET
+
+          function Report-Detections {
+              $detections = @(Get-MpThreatDetection -ErrorAction Stop | Where-Object {
+                  $_.InitialDetectionTime -ge $started.AddMinutes(-1) -and
+                  (($_.Resources -join ' ') -match 'eplstudio-security-review|EplStudio-0\.5\.0-win-x64\.zip|EplStudio-Setup-0\.5\.0\.exe')
+              })
+              $names = @(Get-MpThreat -ErrorAction SilentlyContinue)
+              foreach ($d in $detections) {
+                  $name = ($names | Where-Object ThreatID -eq $d.ThreatID | Select-Object -First 1 -ExpandProperty ThreatName)
+                  Write-Output ("DETECTION: id={0}; name={1}; resource={2}; actionSuccess={3}" -f $d.ThreatID,$name,($d.Resources -join '; '),$d.ActionSuccess)
+              }
+              Write-Output ("RELEVANT_DETECTION_COUNT={0}" -f $detections.Count)
+              return $detections.Count
+          }
+
+          $status = Get-MpComputerStatus -ErrorAction Stop
+          $status | Select-Object AMServiceEnabled,AntivirusEnabled,RealTimeProtectionEnabled,AMRunningMode,AntivirusSignatureVersion,AntivirusSignatureLastUpdated | Format-List | Out-Host
+          if (-not $status.AMServiceEnabled -or -not $status.AntivirusEnabled) {
+              throw 'Defender antivirus is not available in this runner; no scan result.'
+          }
+          # No Defender preference, exclusion, sample-submission, or protection changes.
+          $platform = Join-Path $env:ProgramData 'Microsoft\Windows Defender\Platform'
+          $engine = Get-ChildItem -LiteralPath $platform -Directory -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | ForEach-Object { Join-Path $_.FullName 'MpCmdRun.exe' } | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          if (-not $engine) { $engine = Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe' }
+          if (-not (Test-Path -LiteralPath $engine)) { throw 'Defender scanner unavailable.' }
+
+          try {
+              Invoke-WebRequest -UseBasicParsing -Uri ('https://github.com/sfgzs/EplStudio/releases/download/v0.5.0/' + $env:REVIEW_ASSET) -OutFile $file
+              if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $env:REVIEW_SHA) { throw 'Release SHA-256 mismatch.' }
+              Write-Output "RELEASE_SHA256_VERIFIED=$env:REVIEW_SHA"
+          } catch {
+              Report-Detections | Out-Host
+              throw "Download/hash verification blocked; do not restore quarantined files: $($_.Exception.Message)"
+          }
+
+          & $engine -Scan -ScanType 3 -File $file
+          $firstExit = $LASTEXITCODE
+          Write-Output "ARCHIVE_OR_FILE_SCAN_EXIT=$firstExit"
+          $dcounts = @(Report-Detections)
+          $dcounts | Out-Host
+          $dcount = [int]($dcounts[-1])
+          if ($firstExit -ne 0 -or $dcount -gt 0 -or -not (Test-Path -LiteralPath $file)) {
+              throw 'Security scan raised results/errors or file was removed. Stop; no extraction or execution.'
+          }
+          if ($env:REVIEW_KIND -eq 'zip') {
+              Add-Type -AssemblyName System.IO.Compression.FileSystem
+              $dest = Join-Path $root 'extracted-for-scan-only'
+              $destPrefix = [IO.Path]::GetFullPath($dest).TrimEnd('\') + '\'
+              $archive = [IO.Compression.ZipFile]::OpenRead($file)
+              $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+              $total = [long]0
+              try {
+                  foreach ($entry in $archive.Entries) {
+                      $n = $entry.FullName
+                      if ([IO.Path]::IsPathRooted($n) -or $n -match '(^|[/\\])\.\.($|[/\\])' -or $n -match '[:*?"<>|]') { throw "Unsafe archive pathname: $n" }
+                      $out = [IO.Path]::GetFullPath((Join-Path $dest $n))
+                      if (-not $out.StartsWith($destPrefix,[StringComparison]::OrdinalIgnoreCase)) { throw "Archive entry outside scan directory: $n" }
+                      if (-not $seen.Add($out.TrimEnd('\'))) { throw "Duplicate Windows archive path: $n" }
+                      $total += $entry.Length
+                      if ($entry.Length -gt 512MB -or $total -gt 2GB) { throw 'Archive exceeds safety review limits.' }
+                  }
+                  Write-Output "ZIP_ENTRIES=$($archive.Entries.Count) ZIP_DECLARED_UNCOMPRESSED_BYTES=$total"
+              } finally { $archive.Dispose() }
+              try {
+                  Expand-Archive -LiteralPath $file -DestinationPath $dest
+              } catch {
+                  Report-Detections | Out-Host
+                  throw "Extraction stopped: $($_.Exception.Message)"
+              }
+              & $engine -Scan -ScanType 3 -File $dest
+              $folderExit = $LASTEXITCODE
+              Write-Output "EXTRACTED_DIRECTORY_SCAN_EXIT=$folderExit"
+              $dcounts = @(Report-Detections)
+              $dcounts | Out-Host
+              $dcount = [int]($dcounts[-1])
+              if ($folderExit -ne 0 -or $dcount -gt 0) { throw 'Directory scan reported detections or errors; stop.' }
+          }
+          Write-Output 'DEFENDER_NO_RELEVANT_DETECTION_IN_THIS_SCAN (not a proof of safety; archive warning still needs investigation).'
