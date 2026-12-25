@@ -2,10 +2,12 @@
 
 **A visual desktop development tool with a Chinese-first scripting language** — write scripts in Chinese, drag controls to build the UI, and compile to a Windows app in one click.
 
-[![Latest release](https://img.shields.io/github/v/release/sfgzs/ElpStudio?label=latest&color=%232563eb)](https://github.com/sfgzs/ElpStudio/releases/latest)
-[![Platform](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078d4)](https://github.com/sfgzs/ElpStudio/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/sfgzs/EplStudio?label=latest&color=%232563eb)](https://github.com/sfgzs/EplStudio/releases/latest)
+[![Platform](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078d4)](https://github.com/sfgzs/EplStudio/releases/latest)
 [![UI languages](https://img.shields.io/badge/UI%20languages-%E4%B8%AD%E6%96%87%20%C2%B7%20English%20%C2%B7%20Bahasa-16a34a)](#ui-languages)
 [![License](https://img.shields.io/badge/license-free%20for%20personal%20%26%20commercial-eab308)](#license)
+
+[Official website (English)](https://ssbi.cn/en.html) · [Latest release](https://github.com/sfgzs/EplStudio/releases/latest)
 
 <p align="center">
   <img src="docs/images/ui-en.png" alt="EplStudio main window in English" width="920">
@@ -28,6 +30,8 @@ EplStudio is an IDE for **industrial automation and desktop tooling**. Its desig
 It is **not** a browser-based low-code tool: designer, debugger and compiler host all run locally and work offline.
 
 ## Quick start
+
+**Direct downloads for v0.5.0:** [Windows installer (EXE)](https://github.com/sfgzs/EplStudio/releases/download/v0.5.0/EplStudio-Setup-0.5.0.exe) · [Windows portable build (ZIP)](https://github.com/sfgzs/EplStudio/releases/download/v0.5.0/EplStudio-0.5.0-win-x64.zip). See the [latest stable release](https://github.com/sfgzs/EplStudio/releases/latest) for updates.
 
 | Option | Steps |
 | --- | --- |
@@ -91,4 +95,4 @@ Free for personal and commercial use; **the software you build is yours**. Rever
 
 ## Feedback
 
-Open an [issue](https://github.com/sfgzs/ElpStudio/issues) with **version, steps, what happened, screenshot/log**. “Help → Create diagnostics bundle” exports redacted logs.
+Open an [issue](https://github.com/sfgzs/EplStudio/issues) with **version, steps, what happened, screenshot/log**. “Help → Create diagnostics bundle” exports redacted logs.
