@@ -2,10 +2,12 @@
 
 **中文可视化桌面开发工具** —— 用中文写脚本、拖控件做界面，一键编译成 Windows 软件。
 
-[![最新版本](https://img.shields.io/github/v/release/sfgzs/ElpStudio?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC&color=%232563eb)](https://github.com/sfgzs/ElpStudio/releases/latest)
-[![平台](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078d4)](https://github.com/sfgzs/ElpStudio/releases/latest)
+[![最新版本](https://img.shields.io/github/v/release/sfgzs/EplStudio?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC&color=%232563eb)](https://github.com/sfgzs/EplStudio/releases/latest)
+[![平台](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078d4)](https://github.com/sfgzs/EplStudio/releases/latest)
 [![界面语言](https://img.shields.io/badge/%E7%95%8C%E9%9D%A2%E8%AF%AD%E8%A8%80-%E4%B8%AD%E6%96%87%20%C2%B7%20English%20%C2%B7%20Bahasa-16a34a)](#三语界面实时切换)
-[![许可](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF-%E5%85%8D%E8%B4%B9%E7%94%A8%E4%BA%8E%E4%B8%AA%E4%BA%BA%E4%B8%8E%E5%95%86%E4%B8%9A-eab308)](#九许可与第三方组件)
+[![许可](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF-%E5%85%8D%E8%B4%B9%E7%94%A8%E4%BA%8E%E4%B8%AA%E4%BA%BA%E4%B8%8E%E5%95%86%E4%B8%9A-eab308)](#七许可与第三方组件)
+
+[官方网站（简体中文）](https://ssbi.cn/) · [最新版本](https://github.com/sfgzs/EplStudio/releases/latest)
 
 <p align="center">
   <img src="docs/images/ui-zh.png" alt="EplStudio 主界面（简体中文）" width="920">
@@ -28,6 +30,8 @@ EplStudio 是一个面向**工业自动化与桌面工具开发**的集成开发
 它**不是**低代码网页工具，也不依赖浏览器宿主：设计器、调试器、编译器宿主都在本地，离线可用。
 
 ## 二、快速开始
+
+**直接下载 v0.5.0：** [Windows 安装包（EXE）](https://github.com/sfgzs/EplStudio/releases/download/v0.5.0/EplStudio-Setup-0.5.0.exe) · [Windows 便携版（ZIP）](https://github.com/sfgzs/EplStudio/releases/download/v0.5.0/EplStudio-0.5.0-win-x64.zip)。其他版本及更新请查看 [最新正式发行版](https://github.com/sfgzs/EplStudio/releases/latest)。
 
 | 方式 | 步骤 |
 | --- | --- |
@@ -131,11 +135,11 @@ EplStudio 免费供个人与商业使用：可以用它开发并发布你自己�
 必须把 zip **完整解压**到一个目录再运行，不能只复制 `EplStudio.App.exe`——它旁边还有运行时、编译器宿主和示例。
 
 **检查更新提示“当前已是最新”但仍想升级？**
-到 [Releases](https://github.com/sfgzs/ElpStudio/releases) 手动下载最新安装包覆盖安装，用户工程与设置不会被删除。
+到 [Releases](https://github.com/sfgzs/EplStudio/releases) 手动下载最新安装包覆盖安装，用户工程与设置不会被删除。
 
 **通讯连不上设备？**
 先用内置示例验证链路：Modbus 用「Modbus 多传输协议测试台」，S7 / OPC UA 用对应案例；确认地址、端口、站号 / NodeId 与防火墙。写操作默认关闭，需确认设备安全后显式启用。
 
 ## 九、反馈
 
-遇到问题请到 [Issues](https://github.com/sfgzs/ElpStudio/issues) 描述：**版本号 + 操作步骤 + 现象 + 截图/日志**（「帮助 → 生成诊断包」可导出脱敏日志）。功能建议同样欢迎。
+遇到问题请到 [Issues](https://github.com/sfgzs/EplStudio/issues) 描述：**版本号 + 操作步骤 + 现象 + 截图/日志**（「帮助 → 生成诊断包」可导出脱敏日志）。功能建议同样欢迎。
