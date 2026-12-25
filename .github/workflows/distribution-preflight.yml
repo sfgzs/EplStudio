@@ -10,26 +10,48 @@ permissions:
   contents: read
 
 jobs:
-  winget:
+  preflight:
+    name: ${{ matrix.manager }}
     runs-on: windows-2025
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        manager: [winget, scoop]
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          ref: refs/heads/distribution-preflight-v050
-          persist-credentials: false
-      - name: Validate, install, start and uninstall local WinGet candidate
+      - name: Download and verify exact public preflight inputs
         shell: pwsh
-        run: .\distribution-preflight\test-winget.ps1
-
-  scoop:
-    runs-on: windows-2025
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          ref: refs/heads/distribution-preflight-v050
-          persist-credentials: false
-      - name: Install, start and uninstall local Scoop candidate
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $root = Join-Path $env:RUNNER_TEMP 'eplstudio-preflight'
+          $files = @{
+            'distribution-preflight/manifests/s/sfgzs/EplStudio/0.5.0/sfgzs.EplStudio.locale.en-US.yaml' = '4DDE226479769951CD4C25EE9D6F2AA978E408E4BFBFEC7A76E17C175F19A06A'
+            'distribution-preflight/manifests/s/sfgzs/EplStudio/0.5.0/sfgzs.EplStudio.installer.yaml' = 'B6A70C1A5810857DCC0E198E62A80F9CB610E66F71DC335186A44EDAADE4FA80'
+            'distribution-preflight/manifests/s/sfgzs/EplStudio/0.5.0/sfgzs.EplStudio.yaml' = '2D1185B302844196F1944BB0AEDD96709479E13CBE40B52CD6B6FAD7BF553E07'
+            'distribution-preflight/manifests/s/sfgzs/EplStudio/0.5.0/sfgzs.EplStudio.locale.zh-CN.yaml' = '2740D4D3A095C4772551702C3ED28644D84131F0F7F887A24EA4411CF87B9CF4'
+            'distribution-preflight/manifests/s/sfgzs/EplStudio/0.5.0/sfgzs.EplStudio.locale.id-ID.yaml' = '11B957F1E0F56C19EEC3907688DD718B26209FF4CA6942498BF64AF0B407B91F'
+            'distribution-preflight/scoop/bucket/eplstudio.json' = '7C4E0E4EEF7EED4E621D92DA7BC8DDB3434B0C3B7F793D98DF8B1FC2912279F3'
+            'distribution-preflight/test-winget.ps1' = '8A23FF3D19831D1A02214587973C237A88A5EEEF3667931082C258CEB8A7C0E3'
+            'distribution-preflight/test-scoop.ps1' = 'C40937AC74AEA2344AE9E65DB926DFED2B9BC26E21ECE2D453786BD29854FD10'
+          }
+          foreach($path in $files.Keys) {
+            $dst = Join-Path $root $path
+            New-Item -ItemType Directory -Path (Split-Path $dst) -Force | Out-Null
+            $uri = 'https://raw.githubusercontent.com/sfgzs/EplStudio/distribution-preflight-v050/' + $path
+            Invoke-WebRequest -Uri $uri -OutFile $dst
+            if((Get-FileHash -LiteralPath $dst -Algorithm SHA256).Hash -ne $files[$path]) {
+              throw "SHA-256 mismatch for $path"
+            }
+            Write-Output "Verified: $path"
+          }
+          "EPL_PREFLIGHT_ROOT=$root" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Validate, install, start and uninstall candidate
         shell: pwsh
-        run: .\distribution-preflight\test-scoop.ps1
+        env:
+          TEST_MANAGER: ${{ matrix.manager }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if($env:TEST_MANAGER -notin @('winget','scoop')) { throw 'Unexpected matrix input' }
+          $script = Join-Path $env:EPL_PREFLIGHT_ROOT ("distribution-preflight/test-" + $env:TEST_MANAGER + ".ps1")
+          & $script
