@@ -1,0 +1,22 @@
+# Draft for Windows Package Manager; schema validated locally, Windows runtime testing pending.
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.10.0.schema.json
+
+PackageIdentifier: sfgzs.EplStudio
+PackageVersion: 0.5.0
+Platform:
+- Windows.Desktop
+InstallerType: zip
+NestedInstallerType: portable
+NestedInstallerFiles:
+- RelativeFilePath: EplStudio.App.exe
+  PortableCommandAlias: eplstudio
+Scope: user
+Commands:
+- eplstudio
+ReleaseDate: '2026-12-17'
+Installers:
+- Architecture: x64
+  InstallerUrl: https://github.com/sfgzs/EplStudio/releases/download/v0.5.0/EplStudio-0.5.0-win-x64.zip
+  InstallerSha256: C42524A13A354C5FDB8A33B64F9B663DA33D29C08CA7040C24D5DB450BD469A8
+ManifestType: installer
+ManifestVersion: 1.10.0

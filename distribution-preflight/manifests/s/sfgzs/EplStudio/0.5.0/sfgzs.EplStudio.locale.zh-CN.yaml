@@ -1,0 +1,27 @@
+# Draft for Windows Package Manager; schema validated locally, Windows runtime testing pending.
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.locale.1.10.0.schema.json
+
+PackageIdentifier: sfgzs.EplStudio
+PackageVersion: 0.5.0
+PackageLocale: zh-CN
+Publisher: sfgzs
+PublisherUrl: https://github.com/sfgzs
+PublisherSupportUrl: https://github.com/sfgzs/EplStudio/issues
+PackageName: EplStudio
+License: Proprietary freeware
+Copyright: Copyright (c) 2026 EplStudio author
+ReleaseNotesUrl: https://github.com/sfgzs/EplStudio/releases/tag/v0.5.0
+PackageUrl: https://ssbi.cn/
+ShortDescription: 面向工业自动化与 Windows 桌面开发的中文可视化 IDE。
+Description: EplStudio 支持中文 EPL 脚本、C#、C++ 工程、可视化窗体设计、调试、离线构建及 Modbus、S7、OPC UA、MQTT 等工业通讯组件。支持 Windows 10/11 x64，内置 .NET 运行时，个人和商业用途遵照随包专有许可免费使用。
+InstallationNotes: 这是官方便携版。请将自己的工程保存到安装目录之外，通过 WinGet 管理该安装的版本更新。当前软件包未签名；核实来源并保持 Windows 安全防护开启。
+Tags:
+- ide
+- 中文编程
+- 工业自动化
+- modbus
+- csharp
+- epl
+- mqtt
+ManifestType: locale
+ManifestVersion: 1.10.0

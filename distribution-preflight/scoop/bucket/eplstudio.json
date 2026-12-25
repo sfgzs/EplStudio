@@ -1,0 +1,35 @@
+{
+    "version": "0.5.0",
+    "description": "Visual IDE for Windows desktop development and industrial automation with Chinese EPL scripting, C# and C++.",
+    "homepage": "https://ssbi.cn/en.html",
+    "license": {
+        "identifier": "Freeware",
+        "url": "https://github.com/sfgzs/EplStudio#七许可与第三方组件"
+    },
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/sfgzs/EplStudio/releases/download/v0.5.0/EplStudio-0.5.0-win-x64.zip",
+            "hash": "c42524a13a354c5fdb8a33b64f9b663da33d29c08ca7040c24d5db450bd469a8"
+        }
+    },
+    "shortcuts": [
+        [
+            "EplStudio.App.exe",
+            "EplStudio"
+        ]
+    ],
+    "notes": [
+        "The official portable package includes its proprietary license and third-party notices. Save projects outside the Scoop install directory; the existing release is unsigned.",
+        "Use Scoop for package updates of this installation."
+    ],
+    "checkver": {
+        "github": "https://github.com/sfgzs/EplStudio"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/sfgzs/EplStudio/releases/download/v$version/EplStudio-$version-win-x64.zip"
+            }
+        }
+    }
+}

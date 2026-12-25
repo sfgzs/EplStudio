@@ -1,0 +1,29 @@
+# Draft for Windows Package Manager; schema validated locally, Windows runtime testing pending.
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.10.0.schema.json
+
+PackageIdentifier: sfgzs.EplStudio
+PackageVersion: 0.5.0
+PackageLocale: en-US
+Publisher: sfgzs
+PublisherUrl: https://github.com/sfgzs
+PublisherSupportUrl: https://github.com/sfgzs/EplStudio/issues
+PackageName: EplStudio
+License: Proprietary freeware
+Copyright: Copyright (c) 2026 EplStudio author
+ReleaseNotesUrl: https://github.com/sfgzs/EplStudio/releases/tag/v0.5.0
+PackageUrl: https://ssbi.cn/en.html
+ShortDescription: Visual Windows IDE for industrial automation and desktop development.
+Description: EplStudio is a visual development environment for Windows desktop applications and industrial automation. It supports Chinese EPL scripting, C# and C++ projects, a visual form designer, debugging, local builds and industrial communication components including Modbus, Siemens S7, OPC UA and MQTT. Free for personal and commercial use under the included proprietary license. Windows 10/11 x64 with bundled .NET runtime.
+InstallationNotes: This is the official portable edition. Keep projects outside the installed package folder; use WinGet for package updates. The publisher currently distributes unsigned binaries. Verify the download source and never disable Windows security protections.
+Tags:
+- ide
+- developer-tools
+- desktop-development
+- industrial-automation
+- modbus
+- csharp
+- epl
+- mqtt
+ManifestType: defaultLocale
+ManifestVersion: 1.10.0
+Moniker: eplstudio

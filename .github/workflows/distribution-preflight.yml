@@ -1,0 +1,33 @@
+name: EplStudio distribution preflight (v0.5.0)
+on:
+  push:
+    branches: [distribution-preflight-v050]
+    paths:
+      - '.github/workflows/distribution-preflight.yml'
+      - 'distribution-preflight/**'
+
+permissions:
+  contents: read
+
+jobs:
+  winget:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Validate, install, start and uninstall local WinGet candidate
+        shell: pwsh
+        run: .\distribution-preflight\test-winget.ps1
+
+  scoop:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Install, start and uninstall local Scoop candidate
+        shell: pwsh
+        run: .\distribution-preflight\test-scoop.ps1

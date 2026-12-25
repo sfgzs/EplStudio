@@ -1,0 +1,26 @@
+# Draft for Windows Package Manager; schema validated locally, Windows runtime testing pending.
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.locale.1.10.0.schema.json
+
+PackageIdentifier: sfgzs.EplStudio
+PackageVersion: 0.5.0
+PackageLocale: id-ID
+Publisher: sfgzs
+PublisherUrl: https://github.com/sfgzs
+PublisherSupportUrl: https://github.com/sfgzs/EplStudio/issues
+PackageName: EplStudio
+License: Proprietary freeware
+Copyright: Copyright (c) 2026 EplStudio author
+ReleaseNotesUrl: https://github.com/sfgzs/EplStudio/releases/tag/v0.5.0
+PackageUrl: https://ssbi.cn/id.html
+ShortDescription: IDE visual Windows untuk otomatisasi industri dan pengembangan aplikasi desktop.
+Description: EplStudio mendukung skrip EPL berbahasa Mandarin, proyek C# dan C++, desainer formulir visual, debugging, build lokal, dan komunikasi industri seperti Modbus, S7, OPC UA, serta MQTT. Windows 10/11 x64 dengan runtime .NET bawaan. Gratis untuk penggunaan pribadi dan komersial sesuai lisensi proprietary dalam paket.
+InstallationNotes: Edisi portabel resmi. Simpan proyek di luar direktori instalasi dan gunakan WinGet untuk memperbarui paket ini. Paket saat ini belum ditandatangani; verifikasi sumber dan jangan nonaktifkan perlindungan Windows.
+Tags:
+- ide
+- otomatisasi-industri
+- modbus
+- csharp
+- epl
+- mqtt
+ManifestType: locale
+ManifestVersion: 1.10.0
