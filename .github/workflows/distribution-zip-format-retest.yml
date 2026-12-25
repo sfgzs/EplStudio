@@ -355,10 +355,29 @@ jobs:
           Write-Host "ARP_UNINSTALL_STRING=$($registration.UninstallString)"
           $code = $entries[0].PSChildName
           if ($registration.DisplayName -notlike 'EplStudio*' -or $registration.UninstallString -notlike "*--product-code*$code*") { throw 'Unexpected uninstall registration.' }
-          & $wg uninstall --product-code $code --exact --source winget --silent --disable-interactivity
+          & $wg --version
+          & $wg uninstall --product-code $code --exact --source winget --silent --disable-interactivity --verbose-logs
           $exitCode = $LASTEXITCODE
           Write-Host "NATIVE_UNINSTALL_EXIT=$exitCode"
-          if ($exitCode -ne 0) { throw 'WinGet uninstall failed.' }
+          if ($exitCode -ne 0) {
+              Write-Host 'BEGIN_UNINSTALL_DIAGNOSTICS'
+              $diag = Join-Path $env:LOCALAPPDATA 'Packages\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe\LocalState\DiagOutputDir'
+              $matches = @(Get-ChildItem -LiteralPath $diag -File -Filter '*.log' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 12 | Where-Object {
+                  (Select-String -LiteralPath $_.FullName -SimpleMatch 'uninstall' -Quiet) -and (Select-String -LiteralPath $_.FullName -SimpleMatch 'sfgzs.EplStudio__DefaultSource' -Quiet)
+              } | Select-Object -First 1)
+              foreach ($log in $matches) {
+                  Write-Host "WIN_GET_DIAGNOSTIC_FILE=$($log.Name)"
+                  Get-Content -LiteralPath $log.FullName -Tail 100 | Write-Host
+              }
+              $packageRoot = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages'
+              $dir = Join-Path $packageRoot $code
+              $link = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links\eplstudio.exe'
+              Write-Host "PACKAGE_DIR_REMAINS=$(Test-Path -LiteralPath $dir)"
+              Write-Host "EXE_REMAINS=$(Test-Path -LiteralPath (Join-Path $dir 'EplStudio.App.exe'))"
+              Write-Host "ALIAS_REMAINS=$(Test-Path -LiteralPath $link)"
+              Write-Host "REGISTRATION_REMAINS=$(Test-Path -LiteralPath (Join-Path $arpRoot $code))"
+              throw 'WinGet uninstall failed; diagnostics captured without forced removal.'
+          }
           $packageRoot = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages'
           $folders = @(Get-ChildItem -LiteralPath $packageRoot -Directory -ErrorAction Stop | Where-Object Name -like 'sfgzs.EplStudio*')
           foreach ($f in $folders) {
