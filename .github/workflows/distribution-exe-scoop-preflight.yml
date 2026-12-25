@@ -61,6 +61,8 @@ jobs:
           $testManifest=Join-Path $env:RUNNER_TEMP 'eplstudio-exe-manifest'
           New-Item -ItemType Directory -Path $testManifest -Force | Out-Null
           @'
+          # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.10.0.schema.json
+
           PackageIdentifier: sfgzs.EplStudio
           PackageVersion: 0.5.0
           Platform:
@@ -79,6 +81,8 @@ jobs:
             SilentWithProgress: --silent
           '@ | Set-Content -LiteralPath (Join-Path $testManifest 'sfgzs.EplStudio.installer.yaml') -Encoding utf8NoBOM
           @'
+          # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.10.0.schema.json
+
           PackageIdentifier: sfgzs.EplStudio
           PackageVersion: 0.5.0
           PackageLocale: en-US
@@ -113,6 +117,8 @@ jobs:
           Moniker: eplstudio
           '@ | Set-Content -LiteralPath (Join-Path $testManifest 'sfgzs.EplStudio.locale.en-US.yaml') -Encoding utf8NoBOM
           @'
+          # yaml-language-server: $schema=https://aka.ms/winget-manifest.locale.1.10.0.schema.json
+
           PackageIdentifier: sfgzs.EplStudio
           PackageVersion: 0.5.0
           PackageLocale: id-ID
@@ -143,6 +149,8 @@ jobs:
           ManifestVersion: 1.10.0
           '@ | Set-Content -LiteralPath (Join-Path $testManifest 'sfgzs.EplStudio.locale.id-ID.yaml') -Encoding utf8NoBOM
           @'
+          # yaml-language-server: $schema=https://aka.ms/winget-manifest.locale.1.10.0.schema.json
+
           PackageIdentifier: sfgzs.EplStudio
           PackageVersion: 0.5.0
           PackageLocale: zh-CN
@@ -170,6 +178,8 @@ jobs:
           ManifestVersion: 1.10.0
           '@ | Set-Content -LiteralPath (Join-Path $testManifest 'sfgzs.EplStudio.locale.zh-CN.yaml') -Encoding utf8NoBOM
           @'
+          # yaml-language-server: $schema=https://aka.ms/winget-manifest.version.1.10.0.schema.json
+
           PackageIdentifier: sfgzs.EplStudio
           PackageVersion: 0.5.0
           DefaultLocale: en-US
