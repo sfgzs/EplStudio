@@ -185,7 +185,7 @@ Buka lewat **Bantuan → Contoh pembelajaran**; semuanya berjalan offline:
 
 Buka **Bantuan → Periksa pembaruan**: aplikasi mengunduh dan memasang versi baru untuk Anda, proyek dan pengaturan tetap tersimpan.
 
-Versi mengikuti semantic versioning (mis. `0.5.2`); pra-rilis memakai akhiran seperti `-beta.1` dan tidak didorong secara bawaan. Setiap judul rilis menyertakan tanggal terbit. Riwayat lengkap di [CHANGELOG.md](CHANGELOG.md).
+Versi mengikuti semantic versioning (mis. `0.5.3`); pra-rilis memakai akhiran seperti `-beta.1` dan tidak didorong secara bawaan. Setiap judul rilis menyertakan tanggal terbit. Riwayat lengkap di [CHANGELOG.md](CHANGELOG.md).
 
 ## Lisensi
 
