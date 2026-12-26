@@ -7,7 +7,7 @@
 [![Bahasa antarmuka](https://img.shields.io/badge/bahasa-%E4%B8%AD%E6%96%87%20%C2%B7%20English%20%C2%B7%20Bahasa-16a34a)](#bahasa-antarmuka)
 [![Lisensi](https://img.shields.io/badge/lisensi-gratis%20untuk%20pribadi%20%26%20komersial-eab308)](#lisensi)
 
-[Situs resmi (Bahasa Indonesia)](https://ssbi.cn/id.html) · [Rilis terbaru](https://github.com/sfgzs/EplStudio/releases/latest)
+[Situs resmi (Bahasa Indonesia)](https://ssbi.cn/id.html) · [Rilis terbaru](https://github.com/sfgzs/EplStudio/releases/latest) · [Bucket Scoop](https://github.com/sfgzs/scoop-bucket) · [Panduan instalasi](https://ssbi.cn/guide.html#id)
 
 <p align="center">
   <img src="docs/images/ui-id.png" alt="Jendela utama EplStudio dalam Bahasa Indonesia" width="920">
@@ -41,6 +41,20 @@ Ini **bukan** alat low-code berbasis browser: desainer, debugger, dan host kompi
 | **Persyaratan** | Windows 10 / 11 (x64); runtime .NET sudah disertakan |
 
 Folder pemasangan bawaan: `%LOCALAPPDATA%\Programs\EplStudio`.
+
+
+### Instalasi melalui bucket Scoop dari penerbit
+
+Jika [Scoop](https://scoop.sh/) dan Git sudah terpasang, jalankan di Windows PowerShell:
+
+```powershell
+scoop bucket add eplstudio https://github.com/sfgzs/scoop-bucket
+scoop install eplstudio/eplstudio
+```
+
+Jalankan `scoop update` dan `scoop update eplstudio` untuk memperbarui, atau `scoop uninstall eplstudio` untuk menghapus aplikasi. Simpan proyek pribadi di luar folder instalasi. Bucket ini dikelola oleh penerbit, bukan bucket komunitas Extras. v0.5.0 telah lulus [uji instalasi dari bucket publik, peluncuran dan penghapusan](https://github.com/sfgzs/scoop-bucket/actions/runs/51868819351).
+
+Pemasang saat ini belum ditandatangani. Verifikasi sumber resmi dan SHA-256, tetap aktifkan perlindungan Windows, dan hubungi dukungan jika Windows menampilkan peringatan keamanan.
 
 ## Bahasa antarmuka
 
@@ -95,4 +109,4 @@ Gratis untuk penggunaan pribadi dan komersial; **perangkat lunak yang Anda buat 
 
 ## Masukan
 
-Buka [issue](https://github.com/sfgzs/EplStudio/issues) dengan **versi, langkah, gejala, tangkapan layar/log**. Menu “Bantuan → Buat paket diagnostik” mengekspor log yang sudah disamarkan.
+Lihat [pusat dukungan](https://ssbi.cn/support.html#id), atau buka [issue](https://github.com/sfgzs/EplStudio/issues) dengan **versi, langkah, gejala, tangkapan layar/log**. Menu “Bantuan → Buat paket diagnostik” mengekspor log yang sudah disamarkan.
