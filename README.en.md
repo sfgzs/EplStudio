@@ -185,7 +185,7 @@ Open them from **Help → Learning samples**; every sample runs offline:
 
 Open **Help → Check for updates**: the app downloads and installs new versions for you, keeping your projects and settings.
 
-Versions follow semantic versioning (e.g. `0.5.2`); pre-releases carry a suffix such as `-beta.1` and are not pushed by default. Every release title includes its publish date, so you can see at a glance which build is newer. Full history in [CHANGELOG.md](CHANGELOG.md).
+Versions follow semantic versioning (e.g. `0.5.3`); pre-releases carry a suffix such as `-beta.1` and are not pushed by default. Every release title includes its publish date, so you can see at a glance which build is newer. Full history in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
