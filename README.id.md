@@ -56,21 +56,21 @@ Ini **bukan** alat low-code berbasis browser: desainer, debugger, dan host kompi
 
 ## Unduh dan instal
 
-**Rilis saat ini: v0.5.2 (2026-12-26)**
+**Rilis saat ini: v0.5.3 (2026-12-26)**
 
 | Berkas | Ukuran | Tautan langsung |
 | --- | --- | --- |
-| **Pemasang (disarankan)** `EplStudio-Setup-0.5.2.exe` | 485,0 MB | [Unduh](https://github.com/sfgzs/ElpStudio/releases/download/v0.5.2/EplStudio-Setup-0.5.2.exe) |
-| **Portabel** `EplStudio-0.5.2-win-x64.zip` | 501,5 MB | [Unduh](https://github.com/sfgzs/ElpStudio/releases/download/v0.5.2/EplStudio-0.5.2-win-x64.zip) |
+| **Pemasang (disarankan)** `EplStudio-Setup-0.5.3.exe` | 356,1 MB | [Unduh](https://github.com/sfgzs/ElpStudio/releases/download/v0.5.3/EplStudio-Setup-0.5.3.exe) |
+| **Portabel** `EplStudio-0.5.3-win-x64.zip` | 347,9 MB | [Unduh](https://github.com/sfgzs/ElpStudio/releases/download/v0.5.3/EplStudio-0.5.3-win-x64.zip) |
 
-SHA-256 (periksa dengan `Get-FileHash .\EplStudio-Setup-0.5.2.exe -Algorithm SHA256`):
+SHA-256 (periksa dengan `Get-FileHash .\EplStudio-Setup-0.5.3.exe -Algorithm SHA256`):
 
 ```
-EplStudio-Setup-0.5.2.exe        63f5e95dee15b8555fec8e49512ecb2b7a209f944743c3e30996205cb6116ab1
-EplStudio-0.5.2-win-x64.zip      91d42c2d56ecaf812c72b7907b870aa493140b8c28f4d3704b804b1224774452
+EplStudio-Setup-0.5.3.exe        8f1b22d01eb78dbbae64444ee1171aca62f1f6b05090cdb15993b7f6d927b69d
+EplStudio-0.5.3-win-x64.zip      29b40756978b02e5c89c250ae0db103ebacbde4af5ccb330d3d33d37f86a2438
 ```
 
-> Paket memuat runtime .NET, host kompilator, seluruh 73 implementasi kontrol dan 123 contoh — itu sebabnya ukurannya besar. Setelah terpasang tidak ada unduhan lain.
+> Paket memuat runtime .NET, host kompilator, seluruh 73 implementasi kontrol, 123 contoh, serta templat pemasang distribusi untuk x64 / x86 / arm64 — itu sebabnya ukurannya besar. Setelah terpasang tidak ada unduhan lain.
 
 | Cara | Langkah |
 | --- | --- |
