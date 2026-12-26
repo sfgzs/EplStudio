@@ -2,6 +2,14 @@
 
 版本号遵循语义化版本（SemVer 2.0）；带 `-beta.1` 这类后缀的是预发布版，客户端「检查更新」默认不会推送给正式用户。完整产物与校验值见 [Releases](https://github.com/sfgzs/ElpStudio/releases)。
 
+## v0.5.3 · 2026-12-26
+
+打包修订版：程序功能与 v0.5.2 完全一致，只改发布包里装了什么。
+
+- 更新包与安装包不再包含 `samples` 目录下的构建残留：三处 NuGet 运行期目录（`samples\runtimes`、`samples\EplThreadingLab\runtimes`、验证临时目录内的 `runtimes`，合计约 176 MB 原生库），以及样例被本地编译后留在样例根目录的运行时 DLL 与生成的 exe（约 102 MB，含三份 58.9 MB 的 `OpenCvSharpExtern.dll` 副本）。
+- 体积：更新包 501.5 MB → **347.9 MB**，安装包 485.0 MB → **356.1 MB**。剩余体积主要来自 x64 / x86 / arm64 三套分发用安装器模板（未压缩约 476 MB，应用「生成分发版」时需要）。
+- 打包规则加固：`EplStudio.App.csproj` 的 samples 通配复制新增 `runtimes\`、`.codex-verify-temp\` 与样例根目录 dll / exe / pdb / deps / runtimeconfig / sourcemap 的排除项，`.gitignore` 同步登记，避免本地编译或验证样例后再次被打进发布包。
+
 ## v0.5.2 · 2026-12-26
 
 正式版。这一版的主线是「AI 能真正改界面」与「Rust 原生后端补齐」。
