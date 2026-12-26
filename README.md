@@ -56,21 +56,21 @@ EplStudio 是一个面向**工业自动化与桌面工具开发**的集成开发
 
 ## 二、下载与安装
 
-**当前版本 v0.5.2（2026-12-26）**
+**当前版本 v0.5.3（2026-12-26）**
 
 | 产物 | 大小 | 直链 |
 | --- | --- | --- |
-| **安装包（推荐）** `EplStudio-Setup-0.5.2.exe` | 485.0 MB | [下载](https://github.com/sfgzs/ElpStudio/releases/download/v0.5.2/EplStudio-Setup-0.5.2.exe) |
-| **便携版** `EplStudio-0.5.2-win-x64.zip` | 501.5 MB | [下载](https://github.com/sfgzs/ElpStudio/releases/download/v0.5.2/EplStudio-0.5.2-win-x64.zip) |
+| **安装包（推荐）** `EplStudio-Setup-0.5.3.exe` | 356.1 MB | [下载](https://github.com/sfgzs/ElpStudio/releases/download/v0.5.3/EplStudio-Setup-0.5.3.exe) |
+| **便携版** `EplStudio-0.5.3-win-x64.zip` | 347.9 MB | [下载](https://github.com/sfgzs/ElpStudio/releases/download/v0.5.3/EplStudio-0.5.3-win-x64.zip) |
 
-SHA-256 校验（下载后可在 PowerShell 里核对：`Get-FileHash .\EplStudio-Setup-0.5.2.exe -Algorithm SHA256`）：
+SHA-256 校验（下载后可在 PowerShell 里核对：`Get-FileHash .\EplStudio-Setup-0.5.3.exe -Algorithm SHA256`）：
 
 ```
-EplStudio-Setup-0.5.2.exe        63f5e95dee15b8555fec8e49512ecb2b7a209f944743c3e30996205cb6116ab1
-EplStudio-0.5.2-win-x64.zip      91d42c2d56ecaf812c72b7907b870aa493140b8c28f4d3704b804b1224774452
+EplStudio-Setup-0.5.3.exe        8f1b22d01eb78dbbae64444ee1171aca62f1f6b05090cdb15993b7f6d927b69d
+EplStudio-0.5.3-win-x64.zip      29b40756978b02e5c89c250ae0db103ebacbde4af5ccb330d3d33d37f86a2438
 ```
 
-> 安装包内含 .NET 运行时、编译器宿主、73 种控件的实现与 123 个教学案例，所以体积较大；装好之后不必再下载任何运行时。
+> 安装包内含 .NET 运行时、编译器宿主、73 种控件的实现、123 个教学案例，以及为 x64 / x86 / arm64 准备的分发用安装器模板，所以体积较大；装好之后不必再下载任何运行时。
 
 | 方式 | 步骤 |
 | --- | --- |
