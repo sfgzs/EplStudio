@@ -7,7 +7,7 @@
 [![UI languages](https://img.shields.io/badge/UI%20languages-%E4%B8%AD%E6%96%87%20%C2%B7%20English%20%C2%B7%20Bahasa-16a34a)](#ui-languages)
 [![License](https://img.shields.io/badge/license-free%20for%20personal%20%26%20commercial-eab308)](#license)
 
-[Official website (English)](https://ssbi.cn/en.html) · [Latest release](https://github.com/sfgzs/EplStudio/releases/latest)
+[Official website (English)](https://ssbi.cn/en.html) · [Latest release](https://github.com/sfgzs/EplStudio/releases/latest) · [Scoop bucket](https://github.com/sfgzs/scoop-bucket) · [Installation guide](https://ssbi.cn/guide.html#en)
 
 <p align="center">
   <img src="docs/images/ui-en.png" alt="EplStudio main window in English" width="920">
@@ -41,6 +41,20 @@ It is **not** a browser-based low-code tool: designer, debugger and compiler hos
 | **Requirements** | Windows 10 / 11 (x64); the .NET runtime is bundled |
 
 Default install folder: `%LOCALAPPDATA%\Programs\EplStudio`.
+
+
+### Install using the publisher's Scoop bucket
+
+With [Scoop](https://scoop.sh/) and Git installed, run in Windows PowerShell:
+
+```powershell
+scoop bucket add eplstudio https://github.com/sfgzs/scoop-bucket
+scoop install eplstudio/eplstudio
+```
+
+Run `scoop update` and `scoop update eplstudio` to update, or `scoop uninstall eplstudio` to remove. Keep your own projects outside the installation folder. This is a publisher-maintained bucket, not the community Extras bucket. v0.5.0 passed the [live bucket installation, startup and uninstall test](https://github.com/sfgzs/scoop-bucket/actions/runs/51868819351).
+
+The current installer is unsigned. Verify the official source and SHA-256, keep Windows security protections enabled and contact support if Windows reports a security warning.
 
 ## UI languages
 
@@ -95,4 +109,4 @@ Free for personal and commercial use; **the software you build is yours**. Rever
 
 ## Feedback
 
-Open an [issue](https://github.com/sfgzs/EplStudio/issues) with **version, steps, what happened, screenshot/log**. “Help → Create diagnostics bundle” exports redacted logs.
+See the [support center](https://ssbi.cn/support.html#en), or open an [issue](https://github.com/sfgzs/EplStudio/issues) with **version, steps, what happened, screenshot/log**. “Help → Create diagnostics bundle” exports redacted logs.
