@@ -56,21 +56,21 @@ It is **not** a browser-based low-code tool: designer, debugger and compiler hos
 
 ## Download and install
 
-**Current release: v0.5.2 (2026-12-26)**
+**Current release: v0.5.3 (2026-12-26)**
 
 | Artifact | Size | Direct link |
 | --- | --- | --- |
-| **Installer (recommended)** `EplStudio-Setup-0.5.2.exe` | 485.0 MB | [Download](https://github.com/sfgzs/ElpStudio/releases/download/v0.5.2/EplStudio-Setup-0.5.2.exe) |
-| **Portable** `EplStudio-0.5.2-win-x64.zip` | 501.5 MB | [Download](https://github.com/sfgzs/ElpStudio/releases/download/v0.5.2/EplStudio-0.5.2-win-x64.zip) |
+| **Installer (recommended)** `EplStudio-Setup-0.5.3.exe` | 356.1 MB | [Download](https://github.com/sfgzs/ElpStudio/releases/download/v0.5.3/EplStudio-Setup-0.5.3.exe) |
+| **Portable** `EplStudio-0.5.3-win-x64.zip` | 347.9 MB | [Download](https://github.com/sfgzs/ElpStudio/releases/download/v0.5.3/EplStudio-0.5.3-win-x64.zip) |
 
-SHA-256 (check with `Get-FileHash .\EplStudio-Setup-0.5.2.exe -Algorithm SHA256`):
+SHA-256 (check with `Get-FileHash .\EplStudio-Setup-0.5.3.exe -Algorithm SHA256`):
 
 ```
-EplStudio-Setup-0.5.2.exe        63f5e95dee15b8555fec8e49512ecb2b7a209f944743c3e30996205cb6116ab1
-EplStudio-0.5.2-win-x64.zip      91d42c2d56ecaf812c72b7907b870aa493140b8c28f4d3704b804b1224774452
+EplStudio-Setup-0.5.3.exe        8f1b22d01eb78dbbae64444ee1171aca62f1f6b05090cdb15993b7f6d927b69d
+EplStudio-0.5.3-win-x64.zip      29b40756978b02e5c89c250ae0db103ebacbde4af5ccb330d3d33d37f86a2438
 ```
 
-> The package bundles the .NET runtime, the compiler host, all 73 control implementations and 123 samples — that is why it is large. Nothing else has to be downloaded after install.
+> The package bundles the .NET runtime, the compiler host, all 73 control implementations, 123 samples and the distribution installer templates for x64 / x86 / arm64 — that is why it is large. Nothing else has to be downloaded after install.
 
 | Option | Steps |
 | --- | --- |
