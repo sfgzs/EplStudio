@@ -7,7 +7,7 @@
 [![界面语言](https://img.shields.io/badge/%E7%95%8C%E9%9D%A2%E8%AF%AD%E8%A8%80-%E4%B8%AD%E6%96%87%20%C2%B7%20English%20%C2%B7%20Bahasa-16a34a)](#三语界面实时切换)
 [![许可](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF-%E5%85%8D%E8%B4%B9%E7%94%A8%E4%BA%8E%E4%B8%AA%E4%BA%BA%E4%B8%8E%E5%95%86%E4%B8%9A-eab308)](#七许可与第三方组件)
 
-[官方网站（简体中文）](https://ssbi.cn/) · [最新版本](https://github.com/sfgzs/EplStudio/releases/latest)
+[官方网站（简体中文）](https://ssbi.cn/) · [最新版本](https://github.com/sfgzs/EplStudio/releases/latest) · [Scoop 软件源](https://github.com/sfgzs/scoop-bucket) · [安装指南](https://ssbi.cn/guide.html#zh)
 
 <p align="center">
   <img src="docs/images/ui-zh.png" alt="EplStudio 主界面（简体中文）" width="920">
@@ -41,6 +41,18 @@ EplStudio 是一个面向**工业自动化与桌面工具开发**的集成开发
 | **系统要求** | Windows 10 / 11（x64）；已自带 .NET 运行时，无需另外安装 |
 
 默认安装位置 `%LOCALAPPDATA%\Programs\EplStudio`，卸载走「设置 → 应用」或安装目录下的 `uninstall.ps1`。
+
+
+### 使用 Scoop 安装（发布方软件源）
+
+如已安装 [Scoop](https://scoop.sh/) 和 Git，可直接使用 Windows PowerShell：
+
+```powershell
+scoop bucket add eplstudio https://github.com/sfgzs/scoop-bucket
+scoop install eplstudio/eplstudio
+```
+
+通过 `scoop update`、`scoop update eplstudio` 升级，`scoop uninstall eplstudio` 卸载。请将个人工程保存到安装目录之外。此软件源由发布方维护，并非 Scoop Extras 社区官方收录。v0.5.0 已通过 [公开软件源安装、启动及卸载测试](https://github.com/sfgzs/scoop-bucket/actions/runs/51868819351)。
 
 ## 三、界面
 
@@ -129,7 +141,7 @@ EplStudio 免费供个人与商业使用：可以用它开发并发布你自己�
 ## 八、常见问题
 
 **首次运行提示「Windows 已保护你的电脑」？**
-安装包没有数字签名，点「更多信息 → 仍要运行」即可。这是 SmartScreen 对未签名程序的通用提示。
+当前安装包未数字签名，可能触发 SmartScreen。请核对官方发布来源和 SHA-256，保持 Windows 安全防护开启；如有安全警告，请停止运行并到 [技术支持中心](https://ssbi.cn/support.html#zh) 获取帮助。
 
 **便携版打不开 / 提示缺少文件？**
 必须把 zip **完整解压**到一个目录再运行，不能只复制 `EplStudio.App.exe`——它旁边还有运行时、编译器宿主和示例。
@@ -142,4 +154,4 @@ EplStudio 免费供个人与商业使用：可以用它开发并发布你自己�
 
 ## 九、反馈
 
-遇到问题请到 [Issues](https://github.com/sfgzs/EplStudio/issues) 描述：**版本号 + 操作步骤 + 现象 + 截图/日志**（「帮助 → 生成诊断包」可导出脱敏日志）。功能建议同样欢迎。
+先查阅 [技术支持中心](https://ssbi.cn/support.html#zh)，也可到 [Issues](https://github.com/sfgzs/EplStudio/issues) 描述：**版本号 + 操作步骤 + 现象 + 截图/日志**（「帮助 → 生成诊断包」可导出脱敏日志）。功能建议同样欢迎。
